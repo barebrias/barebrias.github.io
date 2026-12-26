@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <script>
+    // Si llegas desde la dirección vieja (nutrementeycuerpo.github.io), se traen tus datos guardados (tu cita, tu turno, tu nombre)
+    (function () { try { const m = location.hash.match(/^#migrar=(.+)$/); if (!m) return;
+      const d = JSON.parse(decodeURIComponent(m[1]));
+      for (const [k, v] of Object.entries(d)) if (typeof v === "string" && localStorage.getItem(k) === null) localStorage.setItem(k, v);
+      history.replaceState(null, "", location.pathname + location.search); } catch {} })();
+  </script>
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agendar cita</title>
+  <meta name="description" content="Agenda tu cita: elige servicio, barbero, día y hora desde tu celular.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="logo-generico.svg">
+  <link rel="apple-touch-icon" href="logo-generico.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Jost:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="cliente.css">
+  <style>
+    /* Barbero: fichas */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      height: 44px; padding: 0 18px; border-radius: 999px; font-weight: 500; font-size: .9375rem;
+      background: var(--surface); border: 1px solid var(--line); color: var(--text);
+      transition: transform 100ms ease-out, border-color .15s, background .15s;
+    }
+    .chip:active { transform: scale(.96); opacity: 1; }
+    .fotos-barbero { display: flex; gap: 8px; overflow-x: auto; margin: 10px 0 0; padding-bottom: 4px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+    .fotos-barbero a { flex: 0 0 auto; width: 96px; scroll-snap-align: start; text-decoration: none; color: inherit; }
+    .fotos-barbero img { width: 96px; height: 120px; object-fit: cover; display: block; border-radius: 10px; background: rgba(127,127,127,.15); }
+    .fotos-barbero span { display: block; font-size: .6875rem; margin-top: 4px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chip[aria-pressed="true"] { background: var(--oro); border-color: var(--oro); color: #1a1206; font-weight: 600; }
+    .nota-paso { color: var(--muted); font-size: .8125rem; margin: -6px 0 12px; }
+
+    /* Días: carrusel horizontal */
+    .dias { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 16px 8px; margin: 0 -16px; scrollbar-width: none; }
+    .dias::-webkit-scrollbar { display: none; }
+    .dia {
+      flex: none; width: 68px; height: 86px; scroll-snap-align: start; padding: 0; border-radius: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      background: var(--surface); border: 1px solid var(--line); color: var(--text); font-weight: 400;
+      transition: transform 100ms ease-out, border-color .15s, background .15s;
+    }
+    .dia:active { transform: scale(.95); opacity: 1; }
+    .dia .sem { font-size: .75rem; color: var(--muted); text-transform: capitalize; }
+    .dia .num { font: 800 1.75rem/1 var(--display); }
+    .dia .mes { font-size: .6875rem; color: var(--muted); text-transform: capitalize; }
+    .dia[aria-pressed="true"] { background: var(--oro); border-color: var(--oro); color: #1a1206; }
+    .dia[aria-pressed="true"] .sem, .dia[aria-pressed="true"] .mes { color: rgba(26,18,6,.75); }
+    .dia:disabled { opacity: .35; cursor: not-allowed; }
+    .dia:disabled .mes::before { content: "Cerrado"; }
+    .dia:disabled .mes span { display: none; }
+
+    /* Calendario del mes */
+    .mes-cal { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 12px 12px; }
+    .mes-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .mes-cab b { font: 800 1.375rem/1 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+    .mes-cab button { width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); font-size: 1.25rem; }
+    .mes-cab button:disabled { opacity: .25; }
+    .mes-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .mes-grid .sem { text-align: center; font-size: .6875rem; color: var(--muted); padding: 4px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+    .dm { aspect-ratio: 1; padding: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      background: transparent; color: var(--text); font-weight: 600; font-size: 1.0625rem; border: 1px solid transparent; position: relative;
+      transition: transform 100ms ease-out, background .15s, border-color .15s; }
+    .dm:not(:disabled) { background: rgba(212,166,74,.1); border-color: rgba(212,166,74,.25); }
+    .dm:not(:disabled):hover { border-color: var(--oro); }
+    .dm:active { transform: scale(.92); opacity: 1; }
+    .dm small { font-size: .5625rem; font-weight: 500; color: var(--oro-2); line-height: 1; }
+    .dm:disabled { color: rgba(242,237,228,.25); cursor: not-allowed; }
+    .dm.cerrado:disabled { text-decoration: line-through; }
+    .dm.hoy::after { content: ""; position: absolute; bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--oro); }
+    .dm[aria-pressed="true"] { background: var(--oro); border-color: var(--oro); color: #1a1206; }
+    .dm[aria-pressed="true"] small { color: rgba(26,18,6,.75); }
+    .dm[aria-pressed="true"]::after { background: #1a1206; }
+    .dm.vacio { visibility: hidden; }
+    .dia-info { text-align: center; color: var(--muted); font-size: .875rem; margin: 10px 0 0; min-height: 1.3em; }
+    .dia-info b { color: var(--text); font-weight: 600; }
+
+    /* Horas */
+    .horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .hora {
+      height: 48px; padding: 0; border-radius: 12px; font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums;
+      background: var(--surface); border: 1px solid var(--line); color: var(--text);
+      transition: transform 100ms ease-out, border-color .15s, background .15s;
+    }
+    .hora:hover { border-color: rgba(212,166,74,.4); }
+    .hora:active { transform: scale(.95); opacity: 1; }
+    .hora[aria-pressed="true"] { background: var(--oro); border-color: var(--oro); color: #1a1206; }
+    .horas .aviso-horas { grid-column: 1 / -1; padding: 20px 16px; border-radius: 16px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); font-size: .9375rem; }
+    .horas .cargando { grid-column: 1 / -1; height: 104px; }
+    .seccion-hora { font-size: .8125rem; color: var(--muted); grid-column: 1 / -1; margin: 6px 2px -2px; }
+    @media (max-width: 360px) { .horas { grid-template-columns: repeat(3, 1fr); } }
+
+    /* Confirmación */
+    .confirmada .cuando { font: 900 1.75rem/1 var(--display); text-transform: uppercase; margin-top: 18px; color: var(--text); }
+    .confirmada .turno-num { font-size: 6.5rem; margin: 6px 0 12px; }
+    .detalle { display: grid; gap: 1px; margin: 22px 0 0; border-radius: 16px; overflow: hidden; background: var(--line); text-align: left; }
+    .detalle div { display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; background: #171614; font-size: .9375rem; }
+    .detalle span:first-child { color: var(--muted); }
+    .acciones-cita { display: grid; gap: 10px; margin-top: 16px; }
+    .acciones-cita .big { margin: 0; border-radius: 999px; }
+    .btn-oro { background: var(--oro) !important; color: #1a1206 !important; border-color: transparent !important; font-weight: 600; }
+    .btn-oro:hover { background: var(--oro-2) !important; }
+    /* WhatsApp */
+    .btn-wa { display: flex !important; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 600;
+      min-height: 52px; padding: 14px 18px; border-radius: 999px; font-size: 1.0625rem;
+      background: #25d366 !important; color: #062b14 !important; border-color: transparent !important; }
+    .btn-wa:hover { background: #3ee07a !important; }
+    .btn-wa-linea { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 999px; text-decoration: none;
+      color: #3ee07a; border: 1px solid rgba(37,211,102,.45); font-weight: 500; }
+    .btn-wa-linea:hover { background: rgba(37,211,102,.08); }
+    .ultimo-paso { margin-top: 16px; padding: 12px 14px; border-radius: 14px; text-align: left; font-size: .9375rem; line-height: 1.4;
+      background: rgba(37,211,102,.08); border: 1px solid rgba(37,211,102,.35); }
+    .ultimo-paso b { color: #3ee07a; }
+    /* Varias citas */
+    .ya-tienes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; padding: 12px 14px; border-radius: 14px;
+      background: rgba(212,166,74,.08); border: 1px solid rgba(212,166,74,.35); font-size: .9375rem; }
+    .otra-cita { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0; padding: 12px 16px; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--line); color: var(--text); font-weight: 500; text-align: left; }
+    .otra-cita span { color: var(--muted); font-size: 1.25rem; line-height: 0; }
+    .otra-cita.mini { width: auto; padding: 6px 12px; border-radius: 999px; font-size: .875rem; color: var(--oro-2); border-color: rgba(212,166,74,.45); }
+    .btn-siguiente { display: block; margin: 12px auto 0; padding: 10px 18px; border-radius: 999px; background: var(--oro); color: #1a1206; font-weight: 600; border: 0; }
+    /* Confirmación y aviso al celular */
+    .ya-confirmada, .aviso-cel { text-align: center; padding: 13px 14px; border: 1px solid var(--line); font-size: .9375rem; }
+    .ya-confirmada { color: var(--ok); font-weight: 600; }
+    .aviso-cel { color: var(--muted); }
+    /* Llegada */
+    .btn-llegue { display: flex !important; align-items: center; justify-content: center; gap: 10px; min-height: 56px; font-size: 1.125rem !important; }
+    .aviso-llegada { margin-top: 16px; padding: 12px 14px; border-radius: 14px; font-size: .9375rem; line-height: 1.4; text-align: left;
+      background: rgba(212,166,74,.08); border: 1px solid rgba(212,166,74,.35); }
+    .aviso-llegada b { color: var(--oro-2); }
+    /* Guarda tu cita */
+    .guardar-t { font-size: .8125rem; color: var(--muted); font-weight: 600; margin: 8px 4px 2px; text-align: center; }
+    .guardar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .guardar a, .guardar button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin: 0;
+      padding: 10px 12px; border-radius: 14px; font-size: .9375rem; font-weight: 500; text-decoration: none; text-align: center; line-height: 1.2;
+      background: var(--surface); border: 1px solid var(--line); color: var(--text); width: 100%; }
+    .guardar a:hover, .guardar button:hover { border-color: rgba(212,166,74,.5); }
+    .guardar svg { width: 18px; height: 18px; flex: none; color: var(--oro); }
+    .guardar .wa svg { color: #3ee07a; }
+  </style>
+  <link rel="stylesheet" href="movimiento.css">
+  <script src="movimiento.js" defer></script>
+  <script src="animaciones.js" defer></script>
+  <link rel="stylesheet" href="editorial.css">
+</head>
+<body class="pagina-cliente">
+  <div class="tira"><div class="dentro"><span>Sin filas</span><span><a href="turno.html">Mi turno</a> · <a href="cita.html">Mi cita</a></span></div></div>
+  <main class="wrap">
+    <header class="barra">
+      <a class="volver" href="index.html">‹ Inicio</a>
+      <img class="logo-negocio" src="logo-generico.svg" alt=""><a class="marca corto-negocio" href="index.html" aria-label="Inicio" data-aria-negocio="{n}, inicio">Barbería</a>
+      <span></span>
+    </header>
+
+    <div class="intro" id="intro">
+      <h1>Agenda tu cita</h1>
+      <p>Elige día y hora, y llega directo a tu silla.</p>
+      <nav class="modo" aria-label="Tipo de visita">
+        <a href="turno.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Tomar turno</a>
+        <a href="cita.html" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agendar cita</a>
+      </nav>
+    </div>
+
+    <!-- ===== Agendar ===== -->
+    <form id="vistaForm" class="hidden" novalidate>
+      <div id="yaTienes" class="ya-tienes hidden"></div>
+      <div class="paso-t" id="paso1"><span class="n">1</span><h2>Servicio</h2></div>
+      <div id="servicios" class="servicios" role="group" aria-label="Servicio"><div class="cargando"></div></div>
+
+      <div class="paso-t" id="paso2"><span class="n">2</span><h2>Barbero</h2></div>
+      <p class="nota-paso">Opcional. Con "Cualquiera" ves más horarios.</p>
+      <div id="barberos" class="chips" role="group" aria-label="Barbero">
+        <button type="button" class="chip" aria-pressed="true" data-id="">Cualquiera</button>
+      </div>
+
+      <div class="paso-t" id="paso3"><span class="n">3</span><h2>Día</h2></div>
+      <div class="mes-cal">
+        <div class="mes-cab">
+          <button type="button" id="mesAntes" aria-label="Mes anterior">‹</button>
+          <b id="mesTitulo"></b>
+          <button type="button" id="mesDespues" aria-label="Mes siguiente">›</button>
+        </div>
+        <div id="dias" class="mes-grid" role="group" aria-label="Día"></div>
+      </div>
+      <p class="dia-info" id="diaInfo"></p>
+
+      <div class="paso-t" id="paso4"><span class="n">4</span><h2>Hora</h2></div>
+      <div id="horas" class="horas" role="group" aria-label="Hora" aria-live="polite"></div>
+      <div class="msg" id="msgHora" style="text-align:center;margin-top:10px"></div>
+
+      <div class="paso-t" id="paso5"><span class="n">5</span><h2>Tus datos</h2></div>
+      <div class="campo2" id="campoNombre">
+        <input id="nombre" autocomplete="name" maxlength="80" required placeholder=" " aria-describedby="msgNombre">
+        <label for="nombre">Tu nombre</label>
+        <div class="msg" id="msgNombre"></div>
+      </div>
+      <div class="campo2" id="campoTel">
+        <input id="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required placeholder=" " aria-describedby="msgTel">
+        <label for="telefono">Teléfono (10 dígitos)</label>
+        <div class="msg" id="msgTel"></div>
+      </div>
+      <div id="amigoBox"></div>
+      <p class="nota-paso" style="margin-top:4px">Lo usamos solo para avisarte si hay algún cambio con tu cita. Lee el <a href="privacidad.html" style="color:inherit;text-decoration:underline">aviso de privacidad</a>.</p>
+      <div id="notaAnticipo" class="aviso-llegada hidden" style="margin:0 0 12px"></div>
+      <div id="error" class="error" role="alert"></div>
+
+      <div class="enviar-barra">
+        <div class="dentro">
+          <div class="resumen" id="resumen"><b>Elige servicio, día y hora</b>Pagas al terminar</div>
+          <button id="enviar" class="primary" type="submit">Confirmar cita</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- ===== Mi cita ===== -->
+    <section id="vistaCita" class="hidden" aria-live="polite">
+      <div id="pagoBox"></div>
+      <div id="tarjetaCita" class="card estado-card confirmada"></div>
+      <div id="opinionBox"></div>
+      <div id="sellosBox"></div>
+      <div id="accionesCita" class="acciones-cita"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="promos.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="conexion.js"></script>
+  <script src="negocio.js"></script>
+  <script src="sucursales.js"></script>
+  <script src="enlinea.js"></script>
+  <script src="novedades.js" defer></script>
+  <script>
+    const cfg = window.BARBERIA;
+    const db = SUC.cliente();   // sabe de qué sucursal es esta página (sucursales.js)
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const peso = (n) => Number(n).toLocaleString("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 });
+    const hoyISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+    const leer = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+    const guardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+    document.title = "Agendar cita · " + cfg.nombre;
+
+    // Fechas como "AAAA-MM-DD" y en UTC para que no se muevan por la zona horaria del celular
+    const aFecha = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+    const sumarDias = (iso, n) => { const d = aFecha(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const fmt = (iso, op) => aFecha(iso).toLocaleDateString("es-MX", { timeZone: "UTC", ...op });
+    const fechaLarga = (iso) => fmt(iso, { weekday: "long", day: "numeric", month: "long" });
+    const mayus = (t) => t ? t[0].toUpperCase() + t.slice(1) : t;
+    const sumarMinutos = (hhmm, n) => { const [h, m] = hhmm.split(":").map(Number), t = h * 60 + m + n; return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+    const hora12 = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+
+    const ICONOS = [
+      '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>',
+      '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15 15 3l6 6-12 12H3z"/><path d="M9 9l6 6"/></svg>',
+      '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v5H4z"/><path d="M6 9v11M10 9v11M14 9v11M18 9v11"/></svg>',
+    ];
+
+    // ---------- Estado ----------
+    let servicios = [], barberos = [], horario = [];
+    const sel = { servicio: null, barbero: null, fecha: null, hora: null };
+
+    const prev = leer("cliente") || {};
+    if (prev.nombre) $("nombre").value = prev.nombre;
+    if (prev.telefono) $("telefono").value = prev.telefono;
+
+    function mostrar(vista) {
+      $("vistaForm").classList.toggle("hidden", vista !== "form");
+      $("vistaCita").classList.toggle("hidden", vista !== "cita");
+      $("intro").classList.toggle("hidden", vista === "cita");
+      scrollTo(0, 0);
+    }
+    const marcarBoton = (cont, btn) => cont.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+    const vibrar = () => { try { navigator.vibrate?.(8); } catch {} };
+
+    // ---------- Servicios ----------
+    async function cargarServicios() {
+      const cont = $("servicios");
+      const { data, error } = await db.from("servicios").select("*").eq("activo", true).order("orden");
+      if (error) { cont.innerHTML = '<div class="error" style="grid-column:1/-1;margin:0">No se pudieron cargar los servicios. Revisa tu conexión.</div>'; return; }
+      servicios = data;
+      cont.innerHTML = "";
+      data.forEach((s, i) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "serv"; b.setAttribute("aria-pressed", "false");
+        const dur = s.duracion_min ? ` · ${s.duracion_min} min` : "";
+        b.innerHTML = `${ICONOS[i % ICONOS.length]}<span><b></b><span class="precio">${peso(s.precio)}</span><span class="muted small">${dur.slice(3)}</span></span>`;
+        b.querySelector("b").textContent = s.nombre;
+        b.onclick = () => { sel.servicio = s.id; marcarBoton(cont, b); cont.classList.remove("mal"); vibrar(); cambio(); };
+        cont.appendChild(b);
+      });
+    }
+
+    // ---------- Barberos (opcional) ----------
+    async function cargarBarberos() {
+      const { data } = await db.rpc("barberos_publicos");
+      barberos = data || [];
+      const cont = $("barberos");
+      for (const b of barberos) {
+        const x = document.createElement("button");
+        x.type = "button"; x.className = "chip"; x.setAttribute("aria-pressed", "false");
+        x.dataset.id = b.id; x.textContent = b.nombre;
+        cont.appendChild(x);
+      }
+      if (!barberos.length) { $("paso2").classList.add("hidden"); cont.classList.add("hidden"); cont.previousElementSibling.classList.add("hidden"); }
+      else if (!$("turnoBarbero")) { const p = document.createElement("p"); p.id = "turnoBarbero"; p.className = "muted small hidden"; p.style.margin = "8px 2px 0"; cont.after(p); }
+      if (barberos.length && !$("fotosBarbero")) { const d = document.createElement("div"); d.id = "fotosBarbero"; d.className = "fotos-barbero hidden"; d.setAttribute("aria-label", "Cortes de este barbero"); ($("turnoBarbero") || cont).after(d); }
+      // Fotos de los cortes de cada barbero (si ya instalaron 19_fotos_cortes.sql)
+      db.rpc("fotos_publicas").then(({ data }) => { fotosCortes = Array.isArray(data) ? data : []; pintarFotosBarbero(); }, () => {});
+      // Viene de «Agendar con Juan» en la página principal: cita.html?nueva&b=<id>
+      const pedido = Number(new URLSearchParams(location.search).get("b"));
+      const chip = pedido && cont.querySelector(`[data-id="${pedido}"]`);
+      if (chip) chip.click();
+    }
+    let fotosCortes = [];
+    const urlFoto = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/cortes/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+    function pintarFotosBarbero() {
+      const el = $("fotosBarbero"); if (!el) return;
+      const lista = sel.barbero ? fotosCortes.filter((f) => f.barbero_id === sel.barbero).slice(0, 10) : [];
+      el.innerHTML = lista.map((f) => `<a href="${esc(urlFoto(f.ruta))}" target="_blank" rel="noopener"><img src="${esc(urlFoto(f.ruta))}" alt="${esc(f.descripcion || "Corte")}" loading="lazy"><span>${esc(f.descripcion || "Corte")}</span></a>`).join("");
+      el.classList.toggle("hidden", !lista.length);
+    }
+    // «Juan trabaja Mar a Vie de 10:00 am a 3:00 pm» (solo si tiene turno propio)
+    const DC = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    function turnoTexto(b) {
+      if (!b?.turno) return "";
+      const g = [];
+      for (const d of [1, 2, 3, 4, 5, 6, 0]) {
+        const t = b.turno.find((x) => x.dia === d); if (!t) { g.push(null); continue; }
+        const h = `de ${hora12(t.entra)} a ${hora12(t.sale)}`, u = g.at(-1);
+        if (u && u.h === h) u.fin = d; else g.push({ ini: d, fin: d, h });
+      }
+      const partes = g.filter(Boolean).map((x) => `${DC[x.ini]}${x.ini !== x.fin ? " a " + DC[x.fin] : ""} ${x.h}`);
+      return partes.length ? `${b.nombre} trabaja ${partes.join(" · ")}.` : "";
+    }
+    $("barberos").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      sel.barbero = b.dataset.id ? Number(b.dataset.id) : null;
+      const tt = turnoTexto(barberos.find((x) => x.id === sel.barbero));
+      if ($("turnoBarbero")) { $("turnoBarbero").textContent = tt; $("turnoBarbero").classList.toggle("hidden", !tt); }
+      pintarFotosBarbero();
+      marcarBoton($("barberos"), b); vibrar(); cambio();
+    });
+
+    // ---------- Días (próximas 2 semanas) ----------
+    // ---------- Calendario del mes (lo que el admin abre en el panel) ----------
+    let diasCal = {}, mesVista = null;
+    const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    async function cargarDias() {
+      const hoy = hoyISO(), hasta = sumarDias(hoy, 30);
+      const { data, error } = await db.rpc("calendario_publico", { p_desde: hoy, p_hasta: hasta });
+      if (!error && Array.isArray(data)) {
+        for (const d of data) diasCal[d.fecha] = d;
+      } else {
+        // Respaldo si todavía no se ejecuta 09_calendario.sql: horario de la semana
+        const { data: sem, error: e2 } = await db.from("horario").select("*");
+        if (e2) { $("dias").innerHTML = '<div class="error" style="margin:0;grid-column:1/-1">Las citas todavía no están activadas. Toma un turno o pregunta en la barbería.</div>'; return false; }
+        const { data: cerr } = await db.rpc("dias_cerrados", { p_desde: hoy, p_hasta: hasta });
+        const cerrados = new Set(Array.isArray(cerr) ? cerr : []);
+        for (let i = 0; i <= 30; i++) {
+          const f = sumarDias(hoy, i), h = (sem || []).find((x) => x.dia === aFecha(f).getUTCDay());
+          diasCal[f] = { fecha: f, abierto: !!h?.abierto && !cerrados.has(f), abre: h?.abre?.slice(0, 5), cierra: h?.cierra?.slice(0, 5) };
+        }
+      }
+      const primero = Object.values(diasCal).find((d) => d.abierto);
+      if (primero) sel.fecha = primero.fecha;
+      mesVista = (sel.fecha || hoy).slice(0, 7);
+      pintarMes();
+      return true;
+    }
+
+    function pintarMes() {
+      const [y, m] = mesVista.split("-").map(Number);
+      const hoy = hoyISO(), limite = sumarDias(hoy, 30);
+      $("mesTitulo").textContent = `${MESES[m - 1]} ${y}`;
+      $("mesAntes").disabled = mesVista <= hoy.slice(0, 7);
+      $("mesDespues").disabled = mesVista >= limite.slice(0, 7);
+      const vacios = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;   // lunes primero
+      const nDias = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      let html = ["L", "M", "M", "J", "V", "S", "D"].map((d) => `<div class="sem">${d}</div>`).join("") + `<span class="dm vacio"></span>`.repeat(vacios);
+      for (let d = 1; d <= nDias; d++) {
+        const f = `${mesVista}-${String(d).padStart(2, "0")}`, info = diasCal[f];
+        const fuera = f < hoy || f > limite || !info;
+        const abierto = !fuera && info.abierto;
+        const etiqueta = fechaLarga(f) + (fuera ? ", no disponible" : abierto ? `, abierto de ${info.abre} a ${info.cierra}` : ", cerrado");
+        html += `<button type="button" class="dm${!fuera && !abierto ? " cerrado" : ""}${f === hoy ? " hoy" : ""}" data-fecha="${f}"
+          aria-pressed="${f === sel.fecha}" aria-label="${etiqueta}" ${abierto ? "" : "disabled"}>${d}${abierto && info.especial ? "<small>★</small>" : ""}</button>`;
+      }
+      $("dias").innerHTML = html;
+      infoDia();
+    }
+    function infoDia() {
+      const d = sel.fecha && diasCal[sel.fecha];
+      $("diaInfo").innerHTML = d ? `${esc(fmt(sel.fecha, { weekday: "long", day: "numeric", month: "long" }))}: <b>abierto de ${hora12(d.abre)} a ${hora12(d.cierra)}</b>${d.especial ? " (horario especial)" : ""}`
+        : "No hay días abiertos en el próximo mes.";
+    }
+    const cambiarMes = (n) => { const [y, m] = mesVista.split("-").map(Number); mesVista = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); pintarMes(); };
+    $("mesAntes").onclick = () => cambiarMes(-1);
+    $("mesDespues").onclick = () => cambiarMes(1);
+    $("dias").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-fecha]"); if (!b || b.disabled) return;
+      sel.fecha = b.dataset.fecha;
+      marcarBoton($("dias"), b); infoDia();
+      vibrar(); cambio();
+    });
+
+    // ---------- Horas libres ----------
+    let pedido = 0;
+    async function cargarHoras(suave = false) {
+      const n = ++pedido;
+      const cont = $("horas");
+      let elegida = suave ? sel.hora : null;
+      if (!suave) sel.hora = null;
+      if (!sel.servicio) { cont.innerHTML = '<div class="aviso-horas">Elige primero un servicio para ver los horarios libres.</div>'; return; }
+      if (!sel.fecha) { cont.innerHTML = '<div class="aviso-horas">No hay días abiertos en el próximo mes.</div>'; return; }
+      if (!suave) cont.innerHTML = '<div class="cargando"></div>';
+      const { data, error } = await db.rpc("horarios_disponibles", { p_fecha: sel.fecha, p_servicio_id: sel.servicio, p_barbero_id: sel.barbero });
+      if (n !== pedido) return; // llegó una respuesta vieja
+      if (suave) elegida = sel.hora; // pudo elegir otra mientras se consultaba en segundo plano
+      sel.hora = null;
+      if (error) { cont.innerHTML = '<div class="aviso-horas">No se pudieron cargar los horarios. Revisa tu conexión.</div>'; return; }
+      if (!data?.length) {
+        cont.innerHTML = `<div class="aviso-horas">No quedan horarios libres este día${sel.barbero ? " con este barbero" : ""}.
+          <button type="button" class="btn-siguiente" id="btnSiguiente">Buscar el siguiente día con lugar</button>
+          ${sel.barbero ? `<button type="button" class="ghost" id="btnCualquiera" style="margin-top:6px">Ver con cualquier barbero</button>` : ""}</div>`;
+        $("btnSiguiente").onclick = buscarSiguiente;
+        if ($("btnCualquiera")) $("btnCualquiera").onclick = () => $("barberos").querySelector('[data-id=""]').click();
+        return;
+      }
+      const grupos = [["Mañana", (h) => h < 12], ["Tarde", (h) => h >= 12 && h < 18], ["Noche", (h) => h >= 18]];
+      cont.innerHTML = grupos.map(([nombre, f]) => {
+        const lista = data.filter((t) => f(Number(t.slice(0, 2))));
+        return lista.length ? `<div class="seccion-hora">${nombre}</div>` + lista.map((t) => `<button type="button" class="hora" aria-pressed="${t === elegida}" data-hora="${t}">${hora12(t)}</button>`).join("") : "";
+      }).join("");
+      if (elegida) {
+        if (data.includes(elegida)) sel.hora = elegida;   // sigue libre: se queda elegida
+        else { $("msgHora").textContent = `Alguien acaba de apartar las ${hora12(elegida)}. Elige otra hora.`; try { navigator.vibrate?.([30, 50, 30]); } catch {} }
+      }
+    }
+    // Revisa los días siguientes (hasta 30) y salta al primero que tenga horarios
+    async function buscarSiguiente() {
+      const btn = $("btnSiguiente"); btn.disabled = true; btn.textContent = "Buscando…";
+      const n = pedido, servicio = sel.servicio, barbero = sel.barbero;
+      const dias = Object.values(diasCal).filter((d) => d.abierto && d.fecha > sel.fecha).map((d) => d.fecha).sort();
+      for (const f of dias) {
+        const { data, error } = await db.rpc("horarios_disponibles", { p_fecha: f, p_servicio_id: servicio, p_barbero_id: barbero });
+        if (n !== pedido) return;
+        if (error) { btn.disabled = false; btn.textContent = "No se pudo buscar. Intenta otra vez"; return; }
+        if (data?.length) {
+          sel.fecha = f; mesVista = f.slice(0, 7); pintarMes(); cambio();
+          $("paso4").scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+      }
+      btn.textContent = "No hay lugar en el próximo mes"; 
+    }
+    $("horas").addEventListener("click", (e) => {
+      const b = e.target.closest("button.hora"); if (!b) return;
+      sel.hora = b.dataset.hora; marcarBoton($("horas"), b);
+      $("msgHora").textContent = ""; vibrar(); resumen();
+      $("paso5").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // ---------- Resumen y validación ----------
+    // Teléfono a 10 dígitos: quita el +52 / 521 si lo escribieron, para reconocer al mismo cliente
+    const normTel = (t) => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 13 && d.startsWith("521")) d = d.slice(3); else if (d.length === 12 && d.startsWith("52")) d = d.slice(2); return d; };
+    const telValido = (t) => normTel(t).length >= 10;
+
+    // ---------- Las citas de este celular (puede tener más de una) ----------
+    const misCitas = () => (leer("citas") || []).filter((x) => !x.fecha || x.fecha >= hoyISO())
+      .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+    function recordarCita(c) {
+      const l = (leer("citas") || []).filter((x) => x.token !== c.token);
+      l.push(c); guardar("citas", l.slice(-8));
+    }
+    const olvidarCita = (token) => guardar("citas", (leer("citas") || []).filter((x) => x.token !== token));
+    const corta = (c) => c.fecha ? `${mayus(fmt(c.fecha, { weekday: "short", day: "numeric", month: "short" })).replace(/\./g, "")}${c.hora ? ", " + hora12(c.hora) : ""}` : "Tu cita";
+    function abrirCita(token) { const c = misCitas().find((x) => x.token === token); guardar("cita", c || { token }); recienAgendada = false; verCita(); }
+    function marcar(campo, msg, texto) { $(campo).classList.toggle("mal", !!texto); $(msg).textContent = texto || ""; }
+    // Anticipo al agendar (26_en_linea.sql). La base de datos calcula el monto de verdad; esto solo lo muestra antes.
+    let cobro = null;
+    const anticipo = (s) => !s || !cobro || cobro.modo === "no" ? 0
+      : Math.min(s.precio, cobro.modo === "total" ? s.precio : cobro.anticipo_tipo === "fijo" ? cobro.anticipo_valor : Math.ceil(s.precio * cobro.anticipo_valor / 100));
+    function resumen() {
+      const s = servicios.find((x) => x.id === sel.servicio);
+      const partes = [];
+      if (sel.fecha) partes.push(fmt(sel.fecha, { weekday: "short", day: "numeric", month: "short" }));
+      if (sel.hora) partes.push(hora12(sel.hora));
+      $("resumen").innerHTML = s
+        ? `<b>${esc(s.nombre)} · ${peso(s.precio)}</b>${sel.hora ? esc(partes.join(", ")) : "Elige una hora"}`
+        : `<b>Elige servicio, día y hora</b>${cobro && cobro.modo !== "no" ? "" : "Pagas al terminar"}`;
+      const ant = anticipo(s), min = cobro?.minutos;
+      $("notaAnticipo").classList.toggle("hidden", !ant);
+      if (ant) $("notaAnticipo").innerHTML = `<b>Para apartar tu lugar se paga${ant >= s.precio ? "n" : " un anticipo de"} ${peso(ant)}.</b> Al confirmar te decimos cómo; tienes ${min % 60 ? min + " minutos" : min === 60 ? "1 hora" : min / 60 + " horas"} para pagar.${cobro.politica ? " " + esc(cobro.politica) : ""}`;
+      $("paso1").classList.toggle("listo", !!s);
+      $("paso2").classList.toggle("listo", !!s);
+      $("paso3").classList.toggle("listo", !!sel.fecha);
+      $("paso4").classList.toggle("listo", !!sel.hora);
+      $("paso5").classList.toggle("listo", $("nombre").value.trim().length >= 2 && telValido($("telefono").value));
+    }
+    function cambio() { cargarHoras().then(resumen); resumen(); }
+    $("nombre").addEventListener("input", () => { if ($("nombre").value.trim().length >= 2) marcar("campoNombre", "msgNombre", ""); resumen(); });
+    $("telefono").addEventListener("input", () => { if (telValido($("telefono").value)) marcar("campoTel", "msgTel", ""); resumen(); });
+    $("telefono").addEventListener("blur", () => { const t = $("telefono").value.trim(); if (t && !telValido(t)) marcar("campoTel", "msgTel", "Escribe los 10 dígitos."); });
+
+    // ---------- Confirmar ----------
+    $("vistaForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("error").textContent = "";
+      const nombre = $("nombre").value.trim(), telefono = $("telefono").value.trim();
+      if (!sel.servicio) { $("servicios").classList.add("mal"); $("paso1").scrollIntoView({ behavior: "smooth" }); return; }
+      if (!sel.hora) { $("msgHora").textContent = "Elige una hora."; $("paso4").scrollIntoView({ behavior: "smooth" }); return; }
+      if (nombre.length < 2) { marcar("campoNombre", "msgNombre", "Escribe tu nombre."); $("nombre").focus(); return; }
+      if (!telValido(telefono)) { marcar("campoTel", "msgTel", "Escribe los 10 dígitos para poder avisarte."); $("telefono").focus(); return; }
+
+      $("enviar").disabled = true; $("enviar").textContent = "Confirmando…";
+      const { data, error } = await db.rpc("agendar_cita", {
+        p_nombre: nombre, p_telefono: normTel(telefono), p_servicio_id: sel.servicio,
+        p_barbero_id: sel.barbero, p_fecha: sel.fecha, p_hora: sel.hora,
+      });
+      $("enviar").disabled = false; $("enviar").textContent = "Confirmar cita";
+      if (error || !data) {
+        const m = error?.message || "";
+        if (m.includes("ya no está disponible")) { $("msgHora").textContent = "Alguien acaba de apartar esa hora. Elige otra."; cambio(); $("paso4").scrollIntoView({ behavior: "smooth" }); }
+        else if (m.includes("2 citas")) $("error").textContent = "Ya tienes 2 citas agendadas con este teléfono. Cancela una para apartar otra.";
+        else if (m.includes("ese día")) $("error").textContent = "Ya tienes una cita ese día con este teléfono. Elige otro día o cancela la que tienes.";
+        else if (m.includes("Hora inválida")) { $("msgHora").textContent = "Elige una de las horas de la lista."; cambio(); }
+        else $("error").textContent = "No se pudo agendar. Revisa tu conexión e intenta de nuevo.";
+        return;
+      }
+      guardar("cliente", { nombre, telefono: normTel(telefono) });
+      guardar("cita", { token: data.token, fecha: data.fecha, hora: data.hora });
+      window.Novedades?.aplicar(data.token, telefono);
+      recordarCita({ token: data.token, fecha: data.fecha, hora: data.hora });
+      recienAgendada = true;
+      try { navigator.vibrate?.([20, 60, 20]); } catch {}
+      verCita();
+    });
+
+    // ---------- WhatsApp ----------
+    const ICONO_WA = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4 5.2 5.2 0 0 0 3.2.6 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>`;
+    // Número de la barbería (config.js). 10 dígitos de México → se le agrega el 52.
+    const numeroBarberia = () => { const d = String(cfg.whatsapp || "").replace(/\D/g, ""); return d.length === 10 ? "52" + d : d; };
+    function mensajeCita(d, tipo) {
+      const cliente = (leer("cliente") || {}).nombre || d.nombre;
+      const datos = [
+        `📅 ${mayus(fechaLarga(d.fecha))}`,
+        `🕐 ${hora12(d.hora)}`,
+        `✂️ ${d.servicio} (${peso(d.precio)})`,
+        `💈 ${d.barbero ? "Con " + d.barbero : "Con el barbero que esté disponible"}`,
+      ];
+      if (tipo === "confirmar") return [`Hola 👋 Acabo de agendar una cita en ${cfg.nombre}:`, "", ...datos, `🙋 A nombre de: ${cliente}`, "", "¿Me la confirman? Gracias."].join("\n");
+      if (tipo === "cancelar") return `Hola, soy ${cliente}. Cancelé mi cita del ${fechaLarga(d.fecha)} a las ${hora12(d.hora)}. Gracias.`;
+      // "guardar": para mandárselo uno mismo
+      return [`Mi cita en ${cfg.nombre} 💈`, "", ...datos, cfg.direccion ? `📍 ${cfg.direccion}` : "", "", `Ver o cancelar: ${enlaceCita()}`].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+    }
+    const enlaceWa = (numero, texto) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+    // Enlace personal: abre ESTA cita en cualquier teléfono (lleva el código secreto de la cita)
+    function enlaceCita() {
+      const c = leer("cita"), u = new URL("cita.html", location.href);
+      u.search = ""; u.hash = "";
+      if (c?.token) u.searchParams.set("c", c.token);
+      return u.href;
+    }
+    // Google Calendar (funciona bien en Android y en la computadora)
+    function enlaceGoogle(d) {
+      const ini = d.fecha.replace(/-/g, "") + "T" + d.hora.replace(":", "") + "00";
+      const [h, m] = d.hora.split(":").map(Number), f = h * 60 + m + d.duracion;
+      const fin = d.fecha.replace(/-/g, "") + "T" + String(Math.floor(f / 60)).padStart(2, "0") + String(f % 60).padStart(2, "0") + "00";
+      const u = new URL("https://calendar.google.com/calendar/render");
+      u.searchParams.set("action", "TEMPLATE");
+      u.searchParams.set("text", `${d.servicio} · ${cfg.nombre}`);
+      u.searchParams.set("dates", `${ini}/${fin}`);
+      u.searchParams.set("ctz", "America/Mexico_City");
+      u.searchParams.set("details", `${d.barbero ? "Con " + d.barbero + ". " : ""}Ver o cancelar tu cita: ${enlaceCita()}`);
+      if (cfg.direccion) u.searchParams.set("location", cfg.direccion);
+      return u.href;
+    }
+    let recienAgendada = false;
+
+    // ---------- Mi cita ----------
+    const ICO = {
+      google: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15h6M12 12v6"/></svg>',
+      cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 18h6"/></svg>',
+      copiar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+      llegue: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    };
+    const check = `<div class="check-ok" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>`;
+
+    let consultaCita = 0;
+    async function verCita() {
+      const n = ++consultaCita;
+      const c = leer("cita");
+      if (!c) return irAlFormulario();
+      await SUC.listo;
+      const [{ data, error }, pg] = await Promise.all([db.rpc("estado_cita", { p_token: c.token }), EnLinea.pagoDe(c.token)]);
+      if (n !== consultaCita || leer("cita")?.token !== c.token) return;
+      if (error) { mostrar("cita"); $("tarjetaCita").innerHTML = '<p class="muted">No se pudo cargar tu cita. Revisa tu conexión.</p>'; $("accionesCita").innerHTML = ""; return; }
+      if (!data || data.estado === "no_vino") { guardar("cita", null); olvidarCita(c.token); return irAlFormulario(); }
+      guardar("cita", { token: c.token, fecha: data.fecha, hora: data.hora });   // por si llegó con el enlace personal
+      if (data.estado === "agendada" || data.estado === "llego") recordarCita({ token: c.token, fecha: data.fecha, hora: data.hora });
+      else olvidarCita(c.token);
+      // Dirección y WhatsApp de la sucursal de ESTA cita; si el formulario era de otra, se vuelve a cargar
+      if (SUC.fijar(data.sucursal) && listo) reiniciarFormulario();
+      mostrar("cita");
+      pintarSellos(c.token);
+      const d = data, card = $("tarjetaCita"), acc = $("accionesCita");
+      const faltaPago = d.estado === "agendada" && pg?.estado === "pendiente", conPago = ["pagado", "por_confirmar"].includes(pg?.estado) ? pg : null;
+      EnLinea.pago($("pagoBox"), c.token, pg, { cancelado: d.estado === "cancelada", nombre: d.nombre, alCambiar: verCita });
+      if (d.turno_estado === "cobrado") EnLinea.opinion($("opinionBox"), c.token); else $("opinionBox").innerHTML = "";
+      const num = numeroBarberia(), esHoy = d.fecha === hoyISO();
+      const filas = `
+        <div class="detalle">
+          <div><span>Servicio</span><span>${esc(d.servicio)} · ${peso(d.precio)}</span></div>
+          <div><span>Barbero</span><span>${esc(d.barbero || "El primero disponible")}</span></div>
+          <div><span>Duración</span><span>${d.duracion} min</span></div>
+          ${SUC.varias() && d.sucursal ? `<div><span>Sucursal</span><span>${esc(d.sucursal.nombre)}${d.sucursal.direccion ? `<br><span class="muted small">${esc(d.sucursal.direccion)}</span>` : ""}</span></div>` : ""}
+        </div>`;
+
+      // Ya llegó: mostrar su turno en la fila
+      if (d.estado === "llego") {
+        const atendido = d.turno_estado === "cobrado";
+        card.innerHTML = `${check}
+          <h2>${atendido ? "¡Gracias por tu visita!" : "Ya estás en la fila"}</h2>
+          ${atendido ? `<p class="muted" style="margin-top:10px">Te esperamos pronto en ${esc(cfg.nombre)}.</p>`
+            : `<div class="muted" style="margin-top:12px">Tu turno</div><div class="turno-num">${d.turno ?? "—"}</div>
+               <p class="muted small" style="margin:0">Tienes prioridad por tu cita de las ${esc(hora12(d.hora))}.</p>`}`;
+        acc.innerHTML = atendido ? `<button class="big btn-oro" id="btnOtra">Agendar otra cita</button>`
+          : `<button class="big btn-oro" id="btnVerTurno">Ver mi turno en vivo</button>`;
+        if ($("btnVerTurno")) $("btnVerTurno").onclick = () => { guardar("turno", { token: d.turno_token, fecha: d.fecha }); location.href = "turno.html"; };
+        if (atendido) { guardar("cita", null); olvidarCita(c.token); }
+      } else if (d.estado === "cancelada") {
+        card.innerHTML = `<h2>Cita cancelada</h2><p class="muted" style="margin-top:10px">Tu cita del ${esc(fechaLarga(d.fecha))} ya no está apartada.</p>`;
+        acc.innerHTML = `${num ? `<a class="btn-wa-linea" target="_blank" rel="noopener" href="${esc(enlaceWa(num, mensajeCita(d, "cancelar")))}">${ICONO_WA}Avisar a la barbería que cancelé</a>` : ""}
+          <button class="big btn-oro" id="btnOtra">Agendar otra cita</button>`;
+      } else {
+        const avisoLlegada = d.puede_llegar
+          ? `<div class="aviso-llegada"><b>¿Ya estás en la barbería?</b> Toca «Ya llegué» y entras a la fila con prioridad.</div>`
+          : esHoy && d.llegar_desde ? `<div class="aviso-llegada">Hoy es tu cita. Desde las <b>${esc(hora12(d.llegar_desde))}</b> podrás avisar aquí que ya llegaste.</div>` : "";
+        card.innerHTML = `${faltaPago ? "" : check}
+          <div class="muted">${esc(d.nombre)}, ${faltaPago ? "tu lugar está apartado, solo falta el pago" : pg?.estado === "por_confirmar" ? "tu lugar está apartado" : "tu cita está confirmada"}</div>
+          <div class="cuando">${esc(fechaLarga(d.fecha))}</div>
+          <div class="turno-num">${hora12(d.hora).replace(/ (am|pm)$/, "")}<span style="font-size:.3em;margin-left:.15em">${hora12(d.hora).slice(-2)}</span></div>
+          ${filas}
+          ${d.retraso_min ? `<div class="aviso-llegada"><b>Vamos unos ${Number(d.retraso_min)} min atrasados.</b> Una disculpa: tu cita empezaría cerca de las ${esc(hora12(sumarMinutos(d.hora, Number(d.retraso_min))))}. Si prefieres otro horario, cancela aquí y agenda otra.</div>` : ""}
+          ${avisoLlegada}
+          ${recienAgendada && num && !faltaPago ? `<div class="ultimo-paso"><b>Último paso:</b> manda tus datos por WhatsApp para que la barbería los tenga.</div>` : ""}
+          <p class="muted small" style="margin:16px 0 0">Llega 5 minutos antes. Si no puedes venir, cancela aquí para liberar el lugar.</p>`;
+        acc.innerHTML = `
+          ${d.puede_llegar ? `<button class="big btn-oro btn-llegue" id="btnLlegue">${ICO.llegue}Ya llegué</button><div class="error" id="errLlegue" role="alert"></div>` : ""}
+          ${d.cancelable ? (d.confirmada ? `<div class="ya-confirmada">✓ Confirmaste tu asistencia</div>` : `<button class="big btn-oro" id="btnConfirmar">Confirmar asistencia</button><div class="error" id="errConfirmar" role="alert"></div>`) : ""}
+          ${d.cancelable && pushPosible() ? (d.aviso_celular && avisoEnEste(c.token) ? `<div class="aviso-cel">Te avisaremos en este celular un día antes y 2 horas antes de tu cita.</div>` : `<button class="big" id="btnAvisame">Recordármelo en este celular</button><div class="error" id="errAvisame" role="alert"></div>`) : ""}
+          ${num ? `<a class="big btn-wa" target="_blank" rel="noopener" href="${esc(enlaceWa(num, mensajeCita(d, "confirmar")))}">${ICONO_WA}Enviar mis datos por WhatsApp</a>` : ""}
+          <div class="guardar-t">Guarda tu cita</div>
+          <div class="guardar">
+            <a href="${esc(enlaceGoogle(d))}" target="_blank" rel="noopener">${ICO.google}Google Calendar</a>
+            <button type="button" id="btnCalendario">${ICO.cal}Calendario del celular</button>
+            <a class="wa" href="${esc(enlaceWa("", mensajeCita(d, "guardar")))}" target="_blank" rel="noopener">${ICONO_WA}En mi WhatsApp</a>
+            <button type="button" id="btnCopiar">${ICO.copiar}Copiar enlace</button>
+          </div>
+          ${d.cancelable ? '<button class="big danger" id="btnCancelar" style="background:var(--surface)">Cancelar cita</button>' : ""}
+          <a href="index.html" class="big" style="display:block;text-align:center;padding:15px;color:var(--muted);text-decoration:none">Volver al inicio</a>`;
+        $("btnCalendario").onclick = () => calendario(d);
+        $("btnCopiar").onclick = copiarEnlace;
+        if ($("btnLlegue")) $("btnLlegue").onclick = llegue;
+        if ($("btnConfirmar")) $("btnConfirmar").onclick = confirmarAsistencia;
+        if ($("btnAvisame")) $("btnAvisame").onclick = activarAvisoCita;
+        if ($("btnCancelar")) $("btnCancelar").onclick = () => cancelar(conPago);
+      }
+      // Sus otras citas y la opción de agendar otra
+      const otras = misCitas().filter((x) => x.token !== c.token);
+      const volver = acc.querySelector('a[href="index.html"]');
+      if (d.estado !== "cancelada") (volver || acc).insertAdjacentHTML(volver ? "beforebegin" : "beforeend", `
+        ${otras.length ? `<div class="guardar-t">Tus otras citas</div>${otras.map((x) => `<button type="button" class="otra-cita" data-token="${esc(x.token)}">${esc(corta(x))}<span>›</span></button>`).join("")}` : ""}
+        <button type="button" class="big" id="btnOtraMas" style="margin:0">+ Agendar otra cita</button>`);
+      acc.querySelectorAll(".otra-cita").forEach((b) => (b.onclick = () => abrirCita(b.dataset.token)));
+      const mas = $("btnOtraMas"); if (mas) mas.onclick = () => { guardar("cita", null); irAlFormulario(); };
+      const otra = $("btnOtra"); if (otra) otra.onclick = () => { guardar("cita", null); irAlFormulario(); };
+    }
+
+    // ---------- Tarjeta de lealtad: sus sellos (con el enlace de su turno o cita, nunca con su teléfono) ----------
+    let sellosDe = null;
+    async function pintarSellos(token) {
+      const box = document.getElementById("sellosBox"); if (!box || !token || sellosDe === token) return;
+      sellosDe = token;
+      const { data } = await db.rpc("mis_sellos", { p_token: token });
+      if (!data || !data.cada) { box.innerHTML = ""; return; }
+      const n = Math.min(data.progreso, data.cada);
+      const puntos = Array.from({ length: data.cada }, (_, i) => `<i class="${i < n ? "si" : ""}">${i < n ? "✓" : i + 1}</i>`).join("");
+      box.innerHTML = `<div class="sellos-cli${data.toca ? " toca" : ""}">
+        <div class="sc-t">${data.toca ? `🎁 ¡Te toca ${esc(data.premio.toLowerCase())}!` : "Tu tarjeta de lealtad"}</div>
+        <div class="sc-p">${puntos}</div>
+        <div class="sc-s">${data.toca ? "Díselo a tu barbero al cobrar." : `Llevas ${n} de ${data.cada}. Al juntarlos: ${esc(data.premio.toLowerCase())}.`}${data.bonos ? ` (${data.bonos} por recomendar 🤝)` : ""}</div>
+        ${window.Novedades ? window.Novedades.botonRecomendar() : ""}</div>`;
+      window.Novedades?.revisar(token);
+    }
+
+    // ---------- Confirmar asistencia ----------
+    async function confirmarAsistencia() {
+      const btn = $("btnConfirmar"), c = leer("cita");
+      btn.disabled = true; btn.textContent = "Confirmando…";
+      const { data, error } = await db.rpc("confirmar_cita", { p_token: c.token });
+      if (error || !data) { btn.disabled = false; btn.textContent = "Confirmar asistencia"; $("errConfirmar").textContent = "No se pudo confirmar. Revisa tu conexión e inténtalo otra vez."; return; }
+      try { navigator.vibrate?.(20); } catch {}
+      verCita();
+    }
+
+    // ---------- Recordatorio en el celular (notificación push un día antes y 2 h antes) ----------
+    const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    // En iPhone los avisos solo funcionan con la página en la pantalla de inicio: ahí no se ofrece
+    const pushPosible = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && (!esIOS || instalada) && Notification.permission !== "denied";
+    const avisoEnEste = (token) => { try { return (JSON.parse(localStorage.getItem("avisos-cita") || "[]")).includes(token); } catch { return false; } };
+    const b64uA = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (ch) => ch.charCodeAt(0));
+    async function activarAvisoCita() {
+      const btn = $("btnAvisame"), c = leer("cita"), err = $("errAvisame");
+      btn.disabled = true; btn.textContent = "Activando…";
+      const fallo = (m) => { btn.disabled = false; btn.textContent = "Recordármelo en este celular"; err.textContent = m; };
+      try {
+        if (await Notification.requestPermission() !== "granted") return fallo("Para avisarte, permite las notificaciones de esta página.");
+        const r = await db.functions.invoke("avisos", { body: { accion: "clave_publica" } });
+        if (r.error || !r.data?.clave) return fallo("Por ahora no se pueden activar los avisos. Guarda tu cita en el calendario.");
+        const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+        const sus = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uA(r.data.clave) });
+        const j = sus.toJSON();
+        const { data, error } = await db.rpc("suscribir_cita", { p_token: c.token, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+        if (error || !data) return fallo("No se pudo activar el aviso. Inténtalo otra vez.");
+        try { const l = JSON.parse(localStorage.getItem("avisos-cita") || "[]"); if (!l.includes(c.token)) l.push(c.token); localStorage.setItem("avisos-cita", JSON.stringify(l.slice(-10))); } catch {}
+        verCita();
+      } catch (e) { fallo("No se pudo activar el aviso en este celular."); }
+    }
+
+    // "Ya llegué": entra a la fila con la prioridad de su cita y pasa a ver su turno
+    async function llegue() {
+      const btn = $("btnLlegue"), c = leer("cita");
+      btn.disabled = true; btn.lastChild.textContent = "Avisando…";
+      const { data, error } = await db.rpc("llegue_cita", { p_token: c.token });
+      if (error || !data) {
+        const m = error?.message || "";
+        $("errLlegue").textContent = m.includes("temprano") ? "Todavía es temprano. Podrás avisar 45 minutos antes de tu cita."
+          : m.includes("pasó tu hora") ? "Ya pasó tu hora. Avisa en recepción para ver si aún te pueden atender."
+          : m.includes("Cerrado") ? "La barbería está cerrada en este momento. Avisa en recepción."
+          : "No se pudo avisar. Revisa tu conexión o avisa en recepción.";
+        btn.disabled = false; btn.lastChild.textContent = "Ya llegué";
+        return;
+      }
+      try { navigator.vibrate?.([20, 60, 20]); } catch {}
+      guardar("turno", { token: data.token, fecha: data.fecha });
+      location.href = "turno.html";
+    }
+
+    async function copiarEnlace() {
+      const url = enlaceCita(), btn = $("btnCopiar");
+      try { await navigator.clipboard.writeText(url); }
+      catch { prompt("Copia este enlace para abrir tu cita en cualquier teléfono:", url); return; }
+      const antes = btn.innerHTML;
+      btn.innerHTML = `${ICO.copiar}¡Copiado!`;
+      setTimeout(() => (btn.innerHTML = antes), 1800);
+    }
+
+    async function cancelar(pagado) {
+      if (!confirm("¿Seguro que quieres cancelar tu cita?" + (pagado ? `\n\nYa pagaste ${peso(pagado.monto)}. ${pagado.politica || "Escríbenos para ver tu devolución."}` : ""))) return;
+      const c = leer("cita");
+      const { data, error } = await db.rpc("cancelar_cita", { p_token: c?.token });
+      if (error || !data) { alert("No se pudo cancelar. Si ya pasó la hora, avísanos por teléfono."); return; }
+      recienAgendada = false;
+      verCita();
+    }
+
+    // Archivo .ics para agregar la cita al calendario del celular
+    function calendario(d) {
+      const ini = d.fecha.replace(/-/g, "") + "T" + d.hora.replace(":", "") + "00";
+      const [h, m] = d.hora.split(":").map(Number), finMin = h * 60 + m + d.duracion;
+      const fin = d.fecha.replace(/-/g, "") + "T" + String(Math.floor(finMin / 60)).padStart(2, "0") + String(finMin % 60).padStart(2, "0") + "00";
+      const linea = (s) => String(s).replace(/[,;\\]/g, (c) => "\\" + c);
+      const ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Barberia//Citas//ES", "BEGIN:VEVENT",
+        "UID:" + Date.now() + "@barberia", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+        "DTSTART;TZID=America/Mexico_City:" + ini, "DTEND;TZID=America/Mexico_City:" + fin,
+        "SUMMARY:" + linea(d.servicio + " · " + cfg.nombre),
+        cfg.direccion ? "LOCATION:" + linea(cfg.direccion) : "",
+        "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:" + linea("Tu cita en " + cfg.nombre), "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR",
+      ].filter(Boolean).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      a.download = "cita-barberia.ics";
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    // ---------- En vivo: si alguien aparta o cambia el horario, se ve al momento ----------
+    let vivoTimer = null;
+    async function refrescarEnVivo() {
+      if (!listo || $("vistaForm")?.classList.contains("hidden")) return;
+      const { data } = await db.rpc("calendario_publico", { p_desde: hoyISO(), p_hasta: sumarDias(hoyISO(), 30) });
+      if (!listo || $("vistaForm").classList.contains("hidden")) return;
+      if (Array.isArray(data)) {
+        diasCal = Object.fromEntries(data.map((d) => [d.fecha, d]));
+        if (!diasCal[sel.fecha]?.abierto) {
+          sel.fecha = data.find((d) => d.abierto)?.fecha || null;
+          sel.hora = null;
+          mesVista = (sel.fecha || hoyISO()).slice(0, 7);
+        }
+        pintarMes();
+      }
+      if (sel.servicio && sel.fecha) { await cargarHoras(true); resumen(); }
+    }
+    const enVivo = () => { clearTimeout(vivoTimer); vivoTimer = setTimeout(refrescarEnVivo, 250); };
+    try { db.channel("agenda", { config: { private: false } }).on("broadcast", { event: "cambio" }, enVivo).subscribe(); } catch {}
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) enVivo(); });
+    setInterval(() => { if (!document.hidden) enVivo(); }, 60000);   // respaldo
+
+    // ---------- Inicio ----------
+    let listo = false;
+    // Al cambiar de sucursal: otros servicios, barberos y días
+    function reiniciarFormulario() {
+      ++pedido;
+      listo = false; servicios = []; barberos = [];
+      Object.assign(sel, { servicio: null, barbero: null, fecha: null, hora: null });
+      for (const k of Object.keys(diasCal)) delete diasCal[k];
+      $("barberos").querySelectorAll("[data-id]:not([data-id=''])").forEach((x) => x.remove());
+      $("barberos").firstElementChild?.setAttribute("aria-pressed", "true");
+      $("turnoBarbero")?.classList.add("hidden"); $("fotosBarbero")?.classList.add("hidden");
+      for (const el of [$("paso2"), $("barberos"), $("paso2").nextElementSibling]) el.classList.remove("hidden");
+    }
+    async function irAlFormulario() {
+      ++consultaCita;
+      EnLinea.pago($("pagoBox"), null, null);
+      await SUC.asegurar();   // con varias sucursales, primero a cuál va
+      mostrar("form");
+      // Datos del cliente ya guardados (nombre y teléfono limpio)
+      const cli = leer("cliente") || {};
+      if (cli.nombre) $("nombre").value = cli.nombre;
+      if (cli.telefono) $("telefono").value = cli.telefono;
+      const ya = misCitas();
+      $("yaTienes").classList.toggle("hidden", !ya.length);
+      $("yaTienes").innerHTML = ya.length ? `<span>Ya tienes ${ya.length === 1 ? "una cita" : ya.length + " citas"}: </span>` +
+        ya.map((x) => `<button type="button" class="otra-cita mini" data-token="${esc(x.token)}">${esc(corta(x))} ›</button>`).join("") : "";
+      $("yaTienes").querySelectorAll("[data-token]").forEach((b) => (b.onclick = () => abrirCita(b.dataset.token)));
+      if (listo) return;
+      listo = true;
+      $("horas").innerHTML = '<div class="aviso-horas">Elige primero un servicio para ver los horarios libres.</div>';
+      await Promise.all([cargarServicios(), cargarBarberos(), cargarDias(), EnLinea.rpc("cobro_publico").then(({ data }) => { cobro = data || null; })]);
+      // El primer servicio (Corte) ya viene marcado para que los horarios salgan desde el inicio
+      if (servicios.length && !sel.servicio) { sel.servicio = servicios[0].id; marcarBoton($("servicios"), $("servicios").firstChild); cambio(); }
+      resumen();
+    }
+    // Enlace personal: cita.html?c=<código> abre esa cita aunque sea otro teléfono
+    const desdeEnlace = new URLSearchParams(location.search).get("c");
+    if (desdeEnlace && /^[0-9a-f-]{36}$/i.test(desdeEnlace)) guardar("cita", { token: desdeEnlace });
+    // Celulares que guardaron una cita antes de este cambio: pasarla a la lista
+    if (!leer("citas") && leer("cita")?.token && leer("cita").fecha) recordarCita(leer("cita"));   // solo una vez
+    if (new URLSearchParams(location.search).has("nueva")) { guardar("cita", null); irAlFormulario(); }   // «Agendar otra / próximo corte»
+    else if (leer("cita")) verCita().then(async () => {
+      if (new URLSearchParams(location.search).get("pago") !== "vuelta") return;   // regresa de Mercado Pago
+      const t = leer("cita")?.token; history.replaceState(null, "", "cita.html?c=" + t);
+      if (await EnLinea.revisar(t)) verCita();
+    });
+    else if (misCitas().length) abrirCita(misCitas()[0].token);
+    else irAlFormulario();
+  </script>
+</body>
+</html>

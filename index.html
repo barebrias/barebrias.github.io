@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <script>
+    // Si llegas desde la dirección vieja (nutrementeycuerpo.github.io), se traen tus datos guardados (tu cita, tu turno, tu nombre)
+    (function () { try { const m = location.hash.match(/^#migrar=(.+)$/); if (!m) return;
+      const d = JSON.parse(decodeURIComponent(m[1]));
+      for (const [k, v] of Object.entries(d)) if (typeof v === "string" && localStorage.getItem(k) === null) localStorage.setItem(k, v);
+      history.replaceState(null, "", location.pathname + location.search); } catch {} })();
+  </script>
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Barbería</title>
+  <meta name="description" content="Barbería de caballeros. Agenda tu cita o toma tu turno desde el celular y llega cuando te toque.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Barbería">
+  <meta property="og:description" content="Agenda tu cita o toma tu turno desde el celular.">
+  <meta property="og:locale" content="es_MX">
+  <meta name="twitter:card" content="summary">
+  <!-- Datos del negocio para Google (búsquedas y Maps) -->
+  <script type="application/ld+json" id="datosNegocio">
+  {
+    "@context": "https://schema.org",
+    "@type": "BarberShop",
+    "name": "Barbería",
+    "priceRange": "$$"
+  }
+  </script>
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="icon" href="logo-generico.svg">
+  <link rel="apple-touch-icon" href="logo-generico.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="movimiento.css">
+  <style>
+    /* =========================================================
+       Portada editorial en blanco y negro (estilo revista de moda)
+       ========================================================= */
+    :root {
+      --papel: #e8e7e3;      /* fondo gris cálido */
+      --papel-2: #f4f3f0;
+      --tinta: #0a0a0a;
+      --gris: #5c5b58;
+      --linea: rgba(10,10,10,.14);
+      --blanco: #ffffff;
+      --titulo: "Jost", "Futura", "Avenir Next", "Century Gothic", system-ui, sans-serif;
+      --texto: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      --facil: cubic-bezier(.2, .8, .2, 1);
+      --ancho: 1240px;
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    html, body { margin: 0; }
+    body { background: var(--papel); color: var(--tinta); font: 15px/1.5 var(--texto); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    .hidden { display: none !important; }
+    .contenedor { max-width: var(--ancho); margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+    .mayus { text-transform: uppercase; letter-spacing: .28em; font-size: .6875rem; font-weight: 500; }
+
+    /* Botones: rectángulo negro y enlace subrayado */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 48px; padding: 0 28px;
+      background: var(--tinta); color: var(--blanco); font: 600 .75rem/1 var(--texto); letter-spacing: .16em; text-transform: uppercase;
+      border: 1px solid var(--tinta); transition: background .2s ease, color .2s ease, transform .1s ease; }
+    .btn:hover { background: #2a2a2a; }
+    .btn, .enlace { transition: background .2s ease, color .2s ease, transform .4s var(--resorte, ease); }
+    .btn:active, .enlace:active { transform: scale(.96); transition-duration: .2s, .2s, .08s; }   /* se hunde al instante al tocar */
+    .servicio, .paso { will-change: transform; }
+    .paso { transition: box-shadow .4s ease; }
+    @media (hover: hover) { .paso:hover { box-shadow: 0 18px 40px -22px rgba(0,0,0,.35); } }
+    .btn.claro { background: var(--blanco); color: var(--tinta); border-color: var(--blanco); }
+    .btn.claro:hover { background: #e9e9e9; }
+    .btn.linea { background: transparent; color: var(--tinta); }
+    .btn.linea:hover { background: var(--tinta); color: var(--blanco); }
+    .enlace { display: inline-flex; align-items: center; gap: 8px; font: 600 .75rem/1 var(--texto); letter-spacing: .16em; text-transform: uppercase;
+      padding: 6px 0; border-bottom: 1.5px solid currentColor; }
+    .enlace svg { width: 14px; height: 14px; transition: transform .2s ease; }
+    .enlace:hover svg { transform: translateX(4px); }
+
+    /* ---------- Tira negra de arriba ---------- */
+    .tira { background: var(--tinta); color: #d9d9d6; font-size: .6875rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 500; }
+    .tira .contenedor { display: flex; justify-content: space-between; align-items: center; min-height: 34px; gap: 12px; }
+    .tira nav { display: flex; gap: 6px; align-items: center; }
+    .tira nav a:hover { color: #fff; }
+    .tira nav i { width: 1px; height: 10px; background: #555; margin: 0 8px; }
+    @media (max-width: 640px) { .tira .lema-largo { display: none; } }
+    .cinta-aviso { background: #fff; color: var(--tinta); font-size: .875rem; text-align: center; padding: 10px 16px; border-bottom: 1px solid var(--linea); }
+    .cinta-aviso a { font-weight: 700; text-decoration: underline; }
+
+    /* ---------- Navegación ---------- */
+    .nav { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--papel) 88%, transparent);
+      -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); border-bottom: 1px solid transparent; transition: border-color .2s ease; }
+    .nav.con-borde { border-bottom-color: var(--linea); }
+    .nav .contenedor { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 72px; gap: 16px; }
+    .nav-links { display: flex; gap: clamp(16px, 2.4vw, 36px); }
+    .nav-links a, .nav-acciones a { font-size: .6875rem; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+    .nav-links a:hover, .nav-acciones a:hover { opacity: .6; }
+    .marca { font: 600 1.75rem/1 var(--titulo); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; display: flex; align-items: center; gap: 10px; }
+    .marca img { width: 34px; height: 34px; border-radius: 50%; filter: grayscale(1) contrast(1.1); }
+    .nav-acciones { display: flex; justify-content: flex-end; gap: clamp(14px, 2vw, 28px); }
+    .nav-acciones a { display: inline-flex; align-items: center; gap: 8px; }
+    .nav-acciones svg { width: 18px; height: 18px; }
+    @media (max-width: 860px) {
+      .nav .contenedor { grid-template-columns: auto 1fr; height: 60px; }
+      .nav-links { display: none; }
+      .marca { font-size: 1.25rem; }
+      .nav-acciones .txt { display: none; }
+    }
+
+    /* ---------- Hero: la palabra gigante ---------- */
+    .hero { position: relative; overflow: hidden; min-height: min(860px, calc(100svh - 106px)); display: flex; }
+    .hero .contenedor { position: relative; width: 100%; display: grid; grid-template-rows: auto 1fr auto; padding-top: clamp(28px, 5vh, 56px); padding-bottom: clamp(28px, 5vh, 56px); }
+    .hero-lema { line-height: 2.1; }
+    .hero-lema::after { content: ""; display: block; width: 34px; height: 1px; background: var(--tinta); margin-top: 10px; }
+    .gigante { position: relative; z-index: 1; align-self: center; margin: clamp(20px, 4vh, 48px) 0; text-align: center; pointer-events: none;
+      font: 600 clamp(48px, calc(21vw * 6 / max(6, var(--letras, 6))), 300px)/.8 var(--titulo); letter-spacing: -.02em; text-transform: uppercase; color: var(--tinta); white-space: nowrap; }
+    .gigante span { display: inline-block; }
+    .hero-abajo { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+    .ctas { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+    .estado { text-align: right; line-height: 2.1; }
+    .estado::after { content: ""; display: block; width: 34px; height: 1px; background: var(--tinta); margin: 10px 0 0 auto; }
+    .estado .punto { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #1f9d55; margin-right: 8px; vertical-align: 1px;
+      animation: latido 2.4s ease-out infinite; }
+    @keyframes latido { 0% { box-shadow: 0 0 0 0 rgba(31,157,85,.5); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
+    @media (max-width: 700px) {
+      .hero { min-height: 640px; }
+      .gigante { font-size: calc(23vw * 6 / max(6, var(--letras, 6))); }
+      .franja-cabeza span:last-child { display: none; }
+      .hero-abajo { flex-direction: column; align-items: stretch; }
+      .ctas { flex-direction: column; align-items: stretch; gap: 14px; }
+      .ctas .enlace { align-self: center; }
+      .estado { text-align: left; }
+      .estado::after { margin-left: 0; }
+    }
+
+    /* Entrada */
+    @media (prefers-reduced-motion: no-preference) {
+      .gigante span { animation: subirLetra 1.2s var(--resorte, var(--facil)) both; }
+      @keyframes subirLetra { from { opacity: 0; transform: translateY(40px); filter: blur(10px); } }
+      .gigante span:nth-child(2) { animation-delay: .05s; } .gigante span:nth-child(3) { animation-delay: .1s; }
+      .gigante span:nth-child(4) { animation-delay: .15s; } .gigante span:nth-child(5) { animation-delay: .2s; } .gigante span:nth-child(6) { animation-delay: .25s; }
+      .gigante span:nth-child(n+7) { animation-delay: .3s; }
+      .hero-lema, .hero-abajo { animation: subir .9s var(--facil) .35s both; }
+      @keyframes subir { from { opacity: 0; transform: translateY(30px); } }
+      .revelar { opacity: 0; transform: translateY(26px); filter: blur(4px); transition: opacity .7s ease var(--d, 0s), transform 1s var(--resorte, var(--facil)) var(--d, 0s), filter .7s ease var(--d, 0s); }
+      .revelar.visto { filter: none; }
+      .revelar.visto { opacity: 1; transform: none; }
+    }
+
+    /* ---------- Franja negra: servicios ---------- */
+    .franja { background: var(--tinta); color: #fff; padding: clamp(36px, 6vw, 64px) 0; }
+    .franja-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 28px; color: #bdbdb9; }
+    .servicios { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: clamp(24px, 4vw, 48px); }
+    .servicio { display: grid; grid-template-columns: 112px 1fr; gap: 20px; align-items: center; }
+    .servicio .foto { aspect-ratio: 4 / 5; background: linear-gradient(160deg, #3a3a38, #161616); display: grid; place-items: center; overflow: hidden; position: relative; }
+    .servicio .foto svg { width: 46px; height: 46px; color: #e9e9e6; opacity: .9; }
+    .servicio .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+    .servicio h3 { font: 500 1.0625rem/1.2 var(--titulo); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; }
+    .servicio .precio { font-size: .9375rem; color: #cfcfcb; margin: 0 0 14px; }
+    .servicio .precio b { color: #fff; font-weight: 600; }
+    .servicio .enlace { font-size: .6875rem; color: #fff; }
+    .suc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+    .suc-tarjeta { text-align: left; font: inherit; color: var(--tinta); background: var(--blanco); border: 1px solid var(--linea); padding: 20px; min-height: 88px; cursor: pointer; }
+    .suc-tarjeta:hover { border-color: var(--tinta); }
+    .suc-tarjeta:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+    .suc-tarjeta[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+    .suc-tarjeta b { display: block; font-size: 1.125rem; }
+    .suc-tarjeta span { display: block; margin-top: 4px; font-size: .875rem; opacity: .75; }
+    .franja .vacio { color: #bdbdb9; }
+
+    /* ---------- Banner: tu silla te espera ---------- */
+    .banner { position: relative; background: linear-gradient(100deg, #e2e1de 0%, #cfceca 55%, #b9b8b3 100%); overflow: hidden; }
+    .banner .contenedor { position: relative; z-index: 2; min-height: clamp(380px, 46vw, 520px); display: flex; flex-direction: column; justify-content: center; padding-top: 48px; padding-bottom: 48px; }
+    .banner h2 { font: 600 clamp(48px, 7.4vw, 96px)/.92 var(--titulo); text-transform: uppercase; letter-spacing: -.01em; margin: 18px 0 20px; }
+    .banner p { max-width: 300px; margin: 0 0 28px; font-size: 1rem; color: #2b2b29; }
+    .banner .ctas { gap: 20px; }
+    /* Lado derecho: franjas del poste en grises, en diagonal (o tu foto si existe fotos/banner.jpg) */
+    .banner-arte { position: absolute; right: 0; top: 0; bottom: 0; width: 52%; z-index: 1;
+      background: repeating-linear-gradient(-35deg, #1a1a1a 0 46px, #d8d7d3 46px 92px, #8e8d89 92px 138px, #d8d7d3 138px 184px);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 38%); mask-image: linear-gradient(to right, transparent, #000 38%); }
+    .banner-arte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
+    @media (prefers-reduced-motion: no-preference) { .banner-arte:not(.con-foto) { background-size: 100% 200%; animation: girarB 14s linear infinite; } @keyframes girarB { to { background-position: 0 -368px; } } }
+    @media (max-width: 700px) { .banner-arte { width: 100%; opacity: .28; -webkit-mask-image: none; mask-image: none; } .banner-arte.con-foto { opacity: .35; } }
+
+    /* ---------- Ventajas ---------- */
+    .ventajas { background: var(--papel); border-bottom: 1px solid var(--linea); }
+    .ventajas ul { list-style: none; margin: 0 auto; padding: 36px clamp(16px, 4vw, 48px); max-width: var(--ancho); display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+    .ventajas li { display: flex; gap: 14px; align-items: flex-start; }
+    .ventajas svg { width: 30px; height: 30px; flex: none; stroke-width: 1.4; }
+    .ventajas b { display: block; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; margin-bottom: 4px; }
+    .ventajas span { font-size: .8125rem; color: var(--gris); }
+    @media (max-width: 900px) { .ventajas ul { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .ventajas ul { grid-template-columns: 1fr; gap: 20px; } }
+
+    /* ---------- Secciones claras ---------- */
+    .seccion { background: var(--papel-2); padding: clamp(56px, 8vw, 96px) 0; }
+    .seccion + .seccion { border-top: 1px solid var(--linea); }
+    .cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+    .cabeza h2 { font: 500 clamp(26px, 3vw, 34px)/1.05 var(--titulo); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+    .cabeza p { margin: 8px 0 0; color: var(--gris); max-width: 460px; }
+    .pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: paso; }
+    .paso { background: #fff; padding: 28px 24px 30px; position: relative; min-height: 250px; display: flex; flex-direction: column; }
+    .paso .num { font: 500 3.5rem/1 var(--titulo); color: #d4d3cf; margin-bottom: auto; }
+    .paso svg { position: absolute; top: 28px; right: 24px; width: 26px; height: 26px; stroke-width: 1.5; }
+    .paso h3 { font: 500 1.125rem/1.2 var(--titulo); text-transform: uppercase; letter-spacing: .08em; margin: 28px 0 8px; }
+    .paso p { margin: 0; color: var(--gris); font-size: .875rem; }
+    @media (max-width: 800px) { .pasos { grid-template-columns: 1fr; } .paso { min-height: 0; } .paso h3 { margin-top: 18px; } }
+
+    /* ---------- Nuestros cortes (fotos que suben los barberos) ---------- */
+    .tr-filtro { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: -8px 0 24px; }
+    .tr-filtro button { background: none; border: 0; padding: 6px 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--gris); cursor: pointer; border-bottom: 1.5px solid transparent; }
+    .tr-filtro button[aria-pressed="true"] { color: var(--tinta); border-color: var(--tinta); }
+    .tr-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .tr-foto { background: none; border: 0; padding: 0; text-align: left; cursor: zoom-in; color: inherit; font: inherit; }
+    .tr-foto .img { aspect-ratio: 4 / 5; overflow: hidden; background: var(--papel); }
+    .tr-foto img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--resorte, ease); }
+    .tr-foto:hover img { transform: scale(1.04); }
+    .tr-foto b { display: block; margin-top: 10px; font: 500 .8125rem/1.2 var(--titulo); text-transform: uppercase; letter-spacing: .1em; }
+    .tr-foto span { font-size: .8125rem; color: var(--gris); }
+    .tr-mas { background: none; border: 1px solid var(--tinta); height: 44px; padding: 0 28px; cursor: pointer; color: var(--tinta); }
+    .tr-mas:hover { background: var(--tinta); color: #fff; }
+    @media (max-width: 900px) { .tr-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 600px) { .tr-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } }
+    .tr-ver { border: 0; padding: 0; background: #0a0a0a; color: #fff; max-width: min(560px, calc(100vw - 24px)); width: 100%; max-height: calc(100dvh - 24px); overflow: auto; }
+    .tr-ver::backdrop { background: rgba(10,10,10,.82); }
+    .tr-ver img { width: 100%; max-height: 72dvh; object-fit: contain; display: block; background: #000; }
+    .tr-ver .tr-info { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 18px 18px; flex-wrap: wrap; }
+    .tr-ver .tr-info b { display: block; font: 500 1rem/1.2 var(--titulo); text-transform: uppercase; letter-spacing: .1em; }
+    .tr-ver .tr-info span { color: #bdbdb9; font-size: .875rem; }
+    .tr-ver .btn { background: #fff; color: #0a0a0a; }
+    .tr-ver .tr-cerrar { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 1.1rem; cursor: pointer; }
+
+    .visita { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 64px); }
+    .grupo-titulo { margin-bottom: 14px; color: var(--gris); }
+    .grupo { border-top: 1px solid var(--tinta); }
+    .fila { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--linea); font-size: .9375rem; }
+    a.fila:hover .accion { opacity: .6; }
+    .fila .valor { font-weight: 500; text-align: right; }
+    .fila .accion { font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+    .fila .accion::after { content: " →"; }
+    @media (max-width: 760px) { .visita { grid-template-columns: 1fr; } }
+
+    .mapa { width: 100%; height: clamp(260px, 40vw, 420px); border: 0; display: block; margin-top: clamp(24px, 5vw, 48px); filter: grayscale(1); background: var(--papel); }
+
+    /* ---------- Tienda, galería y opiniones (26_en_linea.sql) ---------- */
+    .ti-foto { cursor: pointer; }
+    .ti-foto .img { display: grid; place-items: center; }
+    .ti-foto .img i { font: 500 3.5rem/1 var(--titulo); font-style: normal; color: rgba(10,10,10,.16); text-transform: uppercase; }
+    .gal { columns: 4; column-gap: 14px; }
+    .gal button { display: block; width: 100%; padding: 0; margin: 0 0 14px; border: 0; background: var(--papel); cursor: zoom-in; break-inside: avoid; }
+    .gal img { width: 100%; height: auto; }
+    .gal button:focus-visible, .wa-flota:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; }
+    @media (max-width: 900px) { .gal { columns: 3; } } @media (max-width: 600px) { .gal { columns: 2; column-gap: 10px; } .gal button { margin-bottom: 10px; } }
+    .op-nota { text-align: right; } .op-nota b { font: 600 3rem/1 var(--titulo); display: block; }
+    .op-nota span { color: var(--gris); font-size: .875rem; } .op-nota .el-est { color: var(--tinta); font-size: 1rem; }
+    .op-grid { columns: 3; column-gap: 20px; }
+    .op { break-inside: avoid; background: #fff; padding: 22px 20px; margin: 0 0 20px; }
+    .op p { margin: 12px 0; overflow-wrap: anywhere; } .op footer { color: var(--gris); font-size: .8125rem; }
+    .op .resp { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--linea); font-size: .875rem; color: var(--gris); }
+    @media (max-width: 900px) { .op-grid { columns: 2; } } @media (max-width: 600px) { .op-grid { columns: 1; } .op-nota { text-align: left; } }
+    .wa-flota { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 39; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+      background: #25d366; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.22); transition: transform .35s var(--facil); }
+    .wa-flota svg { width: 30px; height: 30px; }
+    @media (max-width: 700px) { .barra-cta.visible ~ .wa-flota { transform: translateY(-68px); } }
+
+    /* ---------- Pie ---------- */
+    .footer { background: var(--tinta); color: #bdbdb9; padding: 64px 0 28px; font-size: .875rem; }
+    .footer-arriba { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #2a2a2a; }
+    .footer .marca { color: #fff; font-size: 1.375rem; }
+    .footer h4 { color: #fff; font-size: .6875rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; margin: 0 0 16px; }
+    .footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .footer a:hover { color: #fff; }
+    .footer-abajo { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 22px; font-size: .75rem; }
+    @media (max-width: 760px) { .footer-arriba { grid-template-columns: 1fr 1fr; } .footer-arriba > div:first-child { grid-column: 1 / -1; } }
+
+    /* ---------- Botones fijos en el celular ---------- */
+    .barra-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: none; gap: 10px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--papel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--linea); transform: translateY(110%); transition: transform .35s var(--facil); }
+    .barra-cta.visible { transform: none; }
+    .barra-cta .btn { flex: 1; height: 46px; padding: 0 12px; }
+    @media (max-width: 700px) { .barra-cta { display: flex; } body { padding-bottom: 0; } }
+  </style>
+</head>
+<body>
+  <!-- Solo aparece si el cliente ya tomó turno hoy en este celular -->
+  <div id="aviso" class="cinta-aviso hidden" role="status">Tienes un turno activo para hoy. <a href="turno.html">Ver mi turno</a></div>
+
+  <div class="tira">
+    <div class="contenedor">
+      <span>Sin filas<span class="lema-largo"> · toma tu turno desde el celular</span></span>
+      <nav aria-label="Atajos"><a href="turno.html">Mi turno</a><i></i><a href="cita.html">Mi cita</a><i></i><a href="panel.html" title="Acceso para el admin y los barberos">Equipo</a></nav>
+    </div>
+  </div>
+
+  <header id="nav" class="nav">
+    <div class="contenedor">
+      <nav class="nav-links" aria-label="Secciones">
+        <a href="#servicios">Servicios</a>
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="tienda.html" class="ir-tienda hidden">Tienda</a>
+        <a href="#visitanos" class="ir-visita hidden">Visítanos</a>
+      </nav>
+      <a class="marca" href="#" aria-label="Inicio"><img class="logo-negocio" src="logo-generico.svg" alt=""><span class="corto-negocio">Barbería</span></a>
+      <div class="nav-acciones">
+        <a href="turno.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="txt">Turno</span></a>
+        <a href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="txt">Agendar</span></a>
+        <a href="panel.html" title="Acceso para el admin y los barberos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="txt">Entrar</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="contenedor">
+        <div class="hero-lema mayus">Corte de caballero<br>que no te hace<br>esperar.</div>
+        <h1 class="gigante" id="gigante" aria-label="Barbería"></h1>
+        <div class="hero-abajo">
+          <div class="ctas" id="ctasHero">
+            <a class="btn" href="turno.html">Tomar turno ahora</a>
+            <a class="enlace" href="cita.html">Agendar cita <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          </div>
+          <div id="estado" class="estado mayus hidden" aria-live="polite"><span class="punto" aria-hidden="true"></span><span id="estadoTexto"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Solo aparece cuando hay más de una sucursal (se dan de alta en el panel → Ajustes) -->
+    <section id="sucursales" class="seccion hidden" aria-label="Sucursales">
+      <div class="contenedor">
+        <div class="cabeza"><div><h2>Sucursales</h2><p>Elige a cuál vas: precios, horario y fila son de esa sucursal.</p></div></div>
+        <div class="suc-grid" id="sucGrid"></div>
+      </div>
+    </section>
+
+    <section id="servicios" class="franja">
+      <div class="contenedor">
+        <div class="franja-cabeza mayus"><span>Servicios</span><span>Efectivo · tarjeta · transferencia</span></div>
+        <div id="mosaicos" class="servicios"><div class="vacio">Cargando servicios…</div></div>
+      </div>
+    </section>
+
+    <section class="banner cierre">
+      <div class="banner-arte" id="bannerArte" aria-hidden="true"></div>
+      <div class="contenedor">
+        <div class="mayus revelar">Tu tiempo vale</div>
+        <h2 class="revelar" style="--d:.06s">Tu silla<br>te espera</h2>
+        <p class="revelar" style="--d:.12s">Fórmate ahora desde el celular o aparta tu día y hora. Tarda menos de un minuto.</p>
+        <div class="ctas revelar" style="--d:.18s">
+          <a class="btn" href="cita.html">Agendar cita</a>
+          <a class="enlace" href="turno.html">Tomar turno <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="ventajas" aria-label="Ventajas">
+      <ul>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div><b>Sin filas</b><span>Toma turno desde tu celular</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1.5"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/></svg><div><b>Citas en línea</b><span>Aparta tu día y tu hora</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><div><b>Te avisamos</b><span>Tu celular suena cuando te toca</span></div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg><div><b>Paga como quieras</b><span>Efectivo, tarjeta o transferencia</span></div></li>
+      </ul>
+    </section>
+
+    <section id="trabajos" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza revelar">
+          <div><h2>Nuestros cortes</h2><p>Trabajos reales de nuestros barberos. ¿Te gustó uno? Agenda con quien lo hizo.</p></div>
+          <a class="enlace" href="cita.html">Agendar cita <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="tr-filtro mayus" id="trFiltro" role="group" aria-label="Barbero"></div>
+        <div class="tr-grid" id="trGrid"></div>
+        <div style="text-align:center;margin-top:32px"><button type="button" class="tr-mas mayus hidden" id="trMas">Ver más cortes</button></div>
+      </div>
+    </section>
+    <dialog id="trVer" class="tr-ver" aria-label="Foto del corte">
+      <img id="trImg" alt="">
+      <div class="tr-info"><div><b id="trDesc"></b><span id="trQuien"></span></div><a class="btn" id="trAgendar" href="cita.html">Agendar</a></div>
+      <button type="button" class="tr-cerrar" id="trCerrar" aria-label="Cerrar">✕</button>
+    </dialog>
+
+    <!-- Tienda: aparece al activarla en el panel → Mi página -->
+    <section id="tienda" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza">
+          <div><h2>Tienda</h2><p>Haz tu pedido desde aquí y recógelo en la barbería.</p></div>
+          <a class="enlace" href="tienda.html">Ver todo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="tr-grid" id="tiGrid"></div>
+      </div>
+    </section>
+
+    <section id="galeria" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza"><h2>Galería</h2></div>
+        <div class="gal" id="galGrid"></div>
+      </div>
+    </section>
+    <dialog id="galVer" class="tr-ver" aria-label="Foto de la galería">
+      <img id="galImg" alt="">
+      <div class="tr-info" id="galInfo"><b id="galDesc"></b></div>
+      <button type="button" class="tr-cerrar" id="galCerrar" aria-label="Cerrar">✕</button>
+    </dialog>
+
+    <section id="opiniones" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza">
+          <div><h2>Opiniones</h2><p>De clientes que ya vinieron.</p></div>
+          <div class="op-nota" id="opNota"></div>
+        </div>
+        <div class="op-grid" id="opGrid"></div>
+      </div>
+    </section>
+
+    <section id="como-funciona" class="seccion">
+      <div class="contenedor">
+        <div class="cabeza revelar">
+          <div><h2>Cómo funciona</h2><p>Sin cuenta y sin descargar nada. Si prefieres no esperar, agenda tu cita con día y hora.</p></div>
+          <a class="enlace" href="turno.html">Empezar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <ol class="pasos">
+          <li class="paso revelar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>
+            <div class="num">01</div>
+            <h3>Elige tu servicio</h3>
+            <p>Escribe tu nombre y lo que te vas a hacer. Antes de registrarte ves cuánta gente hay.</p>
+          </li>
+          <li class="paso revelar" style="--d:.08s">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <div class="num">02</div>
+            <h3>Recibe tu turno</h3>
+            <p>Ves cuántas personas hay antes que tú y los minutos aproximados, en vivo.</p>
+          </li>
+          <li class="paso revelar" style="--d:.16s">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <div class="num">03</div>
+            <h3>Te avisamos</h3>
+            <p>Cuando te toca, tu celular vibra y suena. Si no puedes llegar, cancelas desde ahí.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="visitanos" class="seccion hidden">
+      <div class="contenedor">
+        <div class="cabeza revelar"><h2>Visítanos</h2></div>
+        <div class="visita revelar">
+          <div id="bloqueContacto" class="hidden">
+            <div class="grupo-titulo mayus">Dónde estamos</div>
+            <div class="grupo">
+              <div id="filaDireccion" class="fila hidden"><span id="direccion"></span></div>
+              <a id="filaMapa" class="fila hidden" target="_blank" rel="noopener"><span class="accion">Cómo llegar</span></a>
+              <a id="filaWhats" class="fila hidden" target="_blank" rel="noopener"><span class="accion">Escríbenos por WhatsApp</span></a>
+            </div>
+          </div>
+          <div id="bloqueHorario" class="hidden">
+            <div class="grupo-titulo mayus">Horario</div>
+            <div id="horario" class="grupo"></div>
+          </div>
+        </div>
+        <iframe id="mapa" class="mapa hidden" title="Mapa de la barbería" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <!-- Botones siempre a la mano en el celular -->
+  <div class="barra-cta" id="barraCta" aria-hidden="true">
+    <a class="btn" href="turno.html" tabindex="-1">Tomar turno</a>
+    <a class="btn linea" href="cita.html" tabindex="-1">Agendar cita</a>
+  </div>
+  <a id="waFlota" class="wa-flota hidden" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4 5.2 5.2 0 0 0 3.2.6 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>
+
+  <footer class="footer">
+    <div class="contenedor">
+      <div class="footer-arriba">
+        <div><a class="marca" href="#" aria-label="Volver arriba"><span class="corto-negocio">Barbería</span></a><p style="margin:14px 0 0;max-width:260px">Barbería de caballeros. Corte, barba y afeitado a navaja.</p></div>
+        <div>
+          <h4>Barbería</h4>
+          <ul>
+            <li><a href="#servicios">Servicios y precios</a></li>
+            <li><a href="#como-funciona">Cómo funciona</a></li>
+            <li class="ir-tienda hidden"><a href="tienda.html">Tienda</a></li>
+            <li class="ir-visita hidden"><a href="#visitanos">Visítanos</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Tu visita</h4>
+          <ul>
+            <li><a href="turno.html">Tomar turno</a></li>
+            <li><a href="cita.html">Agendar cita</a></li>
+            <li><a href="turno.html">Ver mi turno</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Equipo</h4>
+          <ul>
+            <li><a href="panel.html">Entrar al panel</a></li>
+            <li id="footIg" class="hidden"><a target="_blank" rel="noopener">Instagram</a></li>
+            <li id="footResena" class="hidden"><a target="_blank" rel="noopener">⭐ Déjanos tu reseña</a></li>
+            <li id="footWhats" class="hidden"><a target="_blank" rel="noopener">WhatsApp</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-abajo">
+        <span>© <span id="anio"></span> <span class="nombre-negocio">Barbería</span>. Todos los derechos reservados.</span>
+        <span><a href="privacidad.html">Aviso de privacidad</a> · Los tiempos de espera son aproximados.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="movimiento.js" defer></script>
+  <script src="animaciones.js" defer></script>
+  <script src="config.js"></script>
+  <script src="promos.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="conexion.js"></script>
+  <script src="negocio.js"></script>
+  <script src="sucursales.js"></script>
+  <script src="enlinea.js"></script>
+  <script src="novedades.js" defer></script>
+  <script>
+    const cfg = window.BARBERIA;
+    const $ = (id) => document.getElementById(id);
+    const mostrar = (el) => el && el.classList.remove("hidden");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const hoyISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City" }).format(new Date());
+    const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tactil = matchMedia("(hover: none)").matches;
+
+    // La palabra gigante es el nombre corto de la barbería (negocio.js)
+    function pintarNombre() {
+      document.title = cfg.nombre;
+      document.querySelectorAll(".nombre-negocio").forEach((el) => (el.textContent = cfg.nombre));
+      const letras = [...String(cfg.corto || cfg.nombre || "").toUpperCase()].slice(0, 14), g = $("gigante");
+      if (g.dataset.texto === letras.join("")) return;
+      g.dataset.texto = letras.join("");
+      g.innerHTML = letras.map((c) => `<span>${c === " " ? "&nbsp;" : esc(c)}</span>`).join("");
+      g.style.setProperty("--letras", letras.length);
+      g.setAttribute("aria-label", cfg.nombre);
+    }
+    pintarNombre();
+    document.addEventListener("negocio", pintarNombre);
+    $("anio").textContent = new Date().getFullYear();
+
+    // ---------- Header: el borde aparece al hacer scroll ----------
+    const nav = $("nav");
+    const borde = () => nav.classList.toggle("con-borde", scrollY > 4);
+    addEventListener("scroll", borde, { passive: true }); borde();
+
+    // ---------- Turno activo en este celular ----------
+    try {
+      const t = JSON.parse(localStorage.getItem("turno") || "null");
+      // La próxima de sus citas guardadas (o la última vista)
+      const lista = (JSON.parse(localStorage.getItem("citas") || "null") || []).filter((x) => x.fecha && x.fecha >= hoyISO())
+        .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
+      const c = lista[0] || JSON.parse(localStorage.getItem("cita") || "null");
+      if (t && t.fecha === hoyISO()) mostrar($("aviso"));
+      else if (c && c.fecha >= hoyISO()) {
+        const [y, m, d] = c.fecha.split("-").map(Number);
+        const dia = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-MX", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+        $("aviso").innerHTML = `Tienes una cita el ${esc(dia)} a las ${esc(c.hora)}. <a href="cita.html${c.token ? "?c=" + encodeURIComponent(c.token) : ""}">Ver mi cita</a>${lista.length > 1 ? ` (y ${lista.length - 1} más)` : ""}`;
+        mostrar($("aviso"));
+      }
+    } catch {}
+
+    const tijeras = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 20 20M8.1 15.9 20 4"/></svg>';
+
+    // ---------- Foto del banner (opcional): si subes fotos/banner.jpg, aparece en blanco y negro ----------
+    (() => { const img = new Image(); img.alt = ""; img.onload = () => { $("bannerArte").classList.add("con-foto"); $("bannerArte").appendChild(img); }; img.src = "fotos/banner.jpg"; })();
+
+    // ---------- Redes y Visítanos (solo lo que esté en config.js) ----------
+    if (cfg.instagram) { $("footIg").firstElementChild.href = cfg.instagram; mostrar($("footIg")); }
+    const horario = Array.isArray(cfg.horario) ? cfg.horario : [];
+    function pintarContacto() {
+      if (cfg.resenas) { $("footResena").firstElementChild.href = cfg.resenas; mostrar($("footResena")); }
+      // Datos del negocio para Google: dirección y mapa (de config.js)
+      try {
+        const ld = JSON.parse($("datosNegocio").textContent);
+        const abs = (p) => new URL(p, location.href).href;
+        ld.name = cfg.nombre; ld.url = abs(NEG.enlace("")); ld.image = ld.logo = abs(cfg.logo || "logo-generico.svg");
+        ld.potentialAction = { "@type": "ReserveAction", target: abs(NEG.enlace("cita.html")) };
+        if (cfg.instagram) ld.sameAs = [cfg.instagram];
+        if (cfg.whatsapp) ld.telephone = "+52 " + String(cfg.whatsapp).replace(/\D/g, "").slice(-10);
+        if (cfg.direccion) ld.address = { "@type": "PostalAddress", streetAddress: cfg.direccion, addressCountry: "MX" };
+        if (cfg.mapa) ld.hasMap = cfg.mapa;
+        $("datosNegocio").textContent = JSON.stringify(ld);
+      } catch {}
+      // Número de 10 dígitos de México → se le agrega el 52 para WhatsApp
+      const numWa = ((d) => d.length === 10 ? "52" + d : d)(String(cfg.whatsapp || "").replace(/\D/g, ""));
+      const wa = numWa ? "https://wa.me/" + numWa : "";
+      if (wa) { $("footWhats").firstElementChild.href = wa; mostrar($("footWhats")); }
+      if (cfg.direccion) {
+        $("direccion").textContent = cfg.direccion; mostrar($("filaDireccion"));
+        $("filaMapa").href = cfg.mapa || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(cfg.direccion);
+        mostrar($("filaMapa"));
+        const src = "https://www.google.com/maps?output=embed&q=" + encodeURIComponent(cfg.direccion);
+        if ($("mapa").src !== src) $("mapa").src = src;
+        mostrar($("mapa"));
+      }
+      if (wa) { $("filaWhats").href = wa; mostrar($("filaWhats")); $("waFlota").href = wa; mostrar($("waFlota")); }
+      if (cfg.direccion || wa) mostrar($("bloqueContacto"));
+      if (cfg.direccion || wa || horario.length) { mostrar($("visitanos")); document.querySelectorAll(".ir-visita").forEach(mostrar); }
+    }
+    pintarContacto();
+    // Con los datos que se llenan en el panel (Ajustes → Sucursales)
+    SUC.listo.then(() => {
+      pintarContacto();
+      if (!SUC.varias()) return;
+      $("sucGrid").innerHTML = SUC.lista.map((x) => `<button type="button" class="suc-tarjeta" data-s="${esc(x.slug)}" aria-pressed="${SUC.elegida && x.slug === SUC.actual.slug}"><b>${esc(x.nombre)}</b>${x.direccion ? `<span>${esc(x.direccion)}</span>` : ""}</button>`).join("");
+      $("sucGrid").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) SUC.ir("index.html", SUC.lista.find((x) => x.slug === b.dataset.s)); };
+      mostrar($("sucursales"));
+    });
+    if (horario.length) {
+      $("horario").innerHTML = horario.map(([d, h]) => `<div class="fila"><span>${esc(d)}</span><span class="valor">${esc(h)}</span></div>`).join("");
+      mostrar($("bloqueHorario"));
+    }
+
+    // ---------- Aparecer al hacer scroll ----------
+    const io = "IntersectionObserver" in window ? new IntersectionObserver((entradas) => {
+      for (const e of entradas) if (e.isIntersecting) { e.target.classList.add("visto"); io.unobserve(e.target); }
+    }, { rootMargin: "0px 0px -10% 0px" }) : null;
+    const observar = (el) => io ? io.observe(el) : el.classList.add("visto");
+    document.querySelectorAll(".revelar").forEach(observar);
+    // Respaldo: si algo no apareció (por ejemplo al imprimir o en navegadores viejos), mostrarlo
+    setTimeout(() => document.querySelectorAll(".revelar:not(.visto)").forEach((el) => {
+      if (el.getBoundingClientRect().top < innerHeight) el.classList.add("visto");
+    }), 2500);
+    addEventListener("beforeprint", () => document.querySelectorAll(".revelar").forEach((el) => el.classList.add("visto")));
+
+    // ---------- Barra de botones fija en el celular ----------
+    const ctas = $("ctasHero"), barra = $("barraCta");
+    const cierre = document.querySelector(".cierre");
+    let ctasVisibles = true, cierreVisible = false;
+    function revisarBarra() {
+      const mostrar = !ctasVisibles && !cierreVisible;
+      barra.classList.toggle("visible", mostrar);
+      barra.setAttribute("aria-hidden", String(!mostrar));
+      barra.querySelectorAll("a").forEach((a) => (a.tabIndex = mostrar ? 0 : -1));
+    }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { ctasVisibles = e.isIntersecting || e.boundingClientRect.top > 0; revisarBarra(); }).observe(ctas);
+      new IntersectionObserver(([e]) => { cierreVisible = e.isIntersecting; revisarBarra(); }, { threshold: .3 }).observe(cierre);
+    }
+
+    // ---------- Datos en vivo ----------
+    let db = null;
+    try { db = SUC.cliente(); } catch {}
+
+    const iconos = [
+      tijeras,
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15 15 3l6 6-12 12H3z"/><path d="M9 9l6 6"/></svg>',  // navaja
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v5H4z"/><path d="M6 9v11M10 9v11M14 9v11M18 9v11"/></svg>',  // peine
+    ];
+
+    // ---------- Nuestros cortes: fotos que suben los barberos desde el panel ----------
+    let trabajos = [], trFiltro = "todos", trCuantos = 8;
+    const urlFoto = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/cortes/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+    async function cargarTrabajos() {
+      if (!db) return;
+      const { data, error } = await db.rpc("fotos_publicas");
+      if (error || !Array.isArray(data) || !data.length) return;
+      trabajos = data;
+      $("trabajos").classList.remove("hidden");
+      const quienes = [...new Map(data.map((f) => [f.barbero_id, f.barbero])).entries()];
+      $("trFiltro").innerHTML = quienes.length > 1 ? [`<button type="button" data-tr="todos" aria-pressed="true">Todos</button>`,
+        ...quienes.map(([id, n]) => `<button type="button" data-tr="${id}" aria-pressed="false">${esc(n)}</button>`)].join("") : "";
+      pintarTrabajos();
+      document.querySelectorAll("#trabajos .revelar").forEach(observar);
+    }
+    function pintarTrabajos() {
+      const lista = trabajos.filter((f) => trFiltro === "todos" || String(f.barbero_id) === trFiltro);
+      $("trGrid").innerHTML = lista.slice(0, trCuantos).map((f) => `
+        <button type="button" class="tr-foto" data-trf="${f.id}">
+          <div class="img"><img src="${esc(urlFoto(f.ruta))}" alt="${esc((f.descripcion || "Corte") + " de " + f.barbero)}" loading="lazy"></div>
+          <b>${esc(f.descripcion || "Corte")}</b><span>${esc(f.barbero)}</span>
+        </button>`).join("");
+      $("trMas").classList.toggle("hidden", lista.length <= trCuantos);
+    }
+    $("trFiltro").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tr]"); if (!b) return;
+      trFiltro = b.dataset.tr; trCuantos = 8;
+      $("trFiltro").querySelectorAll("[data-tr]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      pintarTrabajos();
+    });
+    $("trMas").onclick = () => { trCuantos += 8; pintarTrabajos(); };
+    $("trGrid").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-trf]"); if (!b) return;
+      const f = trabajos.find((x) => x.id === Number(b.dataset.trf)); if (!f) return;
+      $("trImg").src = urlFoto(f.ruta); $("trImg").alt = (f.descripcion || "Corte") + " de " + f.barbero;
+      $("trDesc").textContent = f.descripcion || "Corte"; $("trQuien").textContent = "Por " + f.barbero;
+      $("trAgendar").textContent = "Agendar con " + f.barbero;
+      $("trAgendar").href = `cita.html?nueva&b=${f.barbero_id}`;
+      $("trVer").showModal();
+    });
+    $("trCerrar").onclick = () => $("trVer").close();
+    $("trVer").addEventListener("click", (e) => { if (e.target === $("trVer")) $("trVer").close(); });
+
+    // ---------- Tienda, galería y opiniones (26_en_linea.sql; si no está, no se ve nada) ----------
+    const urlSitio = (ruta) => `${cfg.supabaseUrl}/storage/v1/object/public/sitio/${ruta.split("/").map(encodeURIComponent).join("/")}`;
+    async function cargarEnLinea() {
+      const [t, g, o] = await Promise.all(["tienda_publica", "galeria_publica", "opiniones_publicas"].map((f) => EnLinea.rpc(f).then((r) => r.data)));
+      if (t?.activa && t.productos.length) {
+        document.querySelectorAll(".ir-tienda").forEach(mostrar);
+        $("tiGrid").innerHTML = [...t.productos].sort((a, b) => !!b.foto - !!a.foto).slice(0, 4).map((p) => `<a class="tr-foto ti-foto" href="tienda.html"><div class="img">${p.foto ? `<img src="${esc(urlSitio(p.foto))}" alt="" loading="lazy">` : `<i aria-hidden="true">${esc(p.nombre[0])}</i>`}</div><b>${esc(p.nombre)}</b><span>${EnLinea.peso(p.precio)}</span></a>`).join("");
+        mostrar($("tienda"));
+      }
+      if (g?.length) {
+        $("galGrid").innerHTML = g.map((f, i) => `<button type="button" data-gal="${i}" aria-label="Ver ${esc(f.descripcion || "foto " + (i + 1))}"><img src="${esc(urlSitio(f.ruta))}" alt="${esc(f.descripcion || "")}" loading="lazy"></button>`).join("");
+        $("galGrid").onclick = (e) => {
+          const b = e.target.closest("[data-gal]"); if (!b) return; const f = g[b.dataset.gal];
+          $("galImg").src = urlSitio(f.ruta); $("galImg").alt = f.descripcion || "Foto de la barbería";
+          $("galDesc").textContent = f.descripcion || ""; $("galInfo").classList.toggle("hidden", !f.descripcion); $("galVer").showModal();
+        };
+        mostrar($("galeria"));
+      }
+      if (o?.total) {
+        $("opNota").innerHTML = `<b>${Number(o.promedio).toFixed(1)}</b><span>${EnLinea.estrellas(Math.round(o.promedio))} ${o.total} ${o.total === 1 ? "opinión" : "opiniones"}</span>`;
+        $("opGrid").innerHTML = o.lista.map((x) => `<article class="op">${EnLinea.estrellas(x.estrellas)}${x.comentario ? `<p>${esc(x.comentario)}</p>` : "<p></p>"}<footer>${esc(x.nombre)}${x.barbero ? ", con " + esc(x.barbero) : ""}</footer>${x.respuesta ? `<div class="resp"><b>La barbería:</b> ${esc(x.respuesta)}</div>` : ""}</article>`).join("");
+        mostrar($("opiniones"));
+      }
+    }
+    $("galCerrar").onclick = () => $("galVer").close();
+    $("galVer").addEventListener("click", (e) => { if (e.target === $("galVer")) $("galVer").close(); });
+
+    async function cargarServicios() {
+      const cont = $("mosaicos");
+      const vacio = '<div class="vacio">Pregunta por nuestros servicios en la barbería.</div>';
+      if (!db) { cont.innerHTML = vacio; return; }
+      const { data, error } = await db.from("servicios").select("nombre,precio").eq("activo", true).order("orden");
+      if (error || !data?.length) { cont.innerHTML = vacio; return; }
+      const flecha = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+      cont.innerHTML = data.map((s, i) => `
+        <div class="servicio revelar" style="--d:${Math.min(i, 6) * 0.06}s">
+          <div class="foto" aria-hidden="true">${iconos[i % iconos.length]}</div>
+          <div>
+            <h3>${esc(s.nombre)}</h3>
+            <p class="precio"><b>$${Number(s.precio).toLocaleString("es-MX", { maximumFractionDigits: 0 })}</b> MXN</p>
+            <a class="enlace" href="cita.html">Agendar ${flecha}</a>
+          </div>
+        </div>`).join("");
+      cont.querySelectorAll(".servicio").forEach(observar);
+    }
+
+    // Texto de la fila / horario (cola_publica)
+    function textoCola(d) {
+      if (d.abierto === false || d.acepta === false) {
+        const hoy = hoyISO();
+        const man = (() => { const [y, m, dd] = hoy.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd + 1)).toISOString().slice(0, 10); })();
+        const cuando = !d.proxima_fecha ? "" : d.proxima_fecha === hoy ? "hoy" : d.proxima_fecha === man ? "mañana"
+          : "el " + new Date(d.proxima_fecha + "T12:00:00Z").toLocaleDateString("es-MX", { timeZone: "UTC", weekday: "long" });
+        const pre = d.motivo ? `Cerrado: ${d.motivo}` : "Cerrado ahora";
+        if (d.abierto === false) return { cerrado: true, txt: cuando ? `${pre}. Abrimos ${cuando} a las ${d.proxima_hora}` : pre };
+        return { cerrado: true, txt: `Ya no tomamos turnos hoy (cerramos a las ${d.cierra})` };
+      }
+      return { cerrado: false, txt: d.esperando === 0 ? "Abierto ahora · sin espera"
+        : `Ahora · ${d.esperando} esperando · ~${d.minutos} min` };
+    }
+    async function cargarCola() {
+      if (!db) return;
+      const { data, error } = await db.rpc("cola_publica");
+      if (error || !data) return;
+      const c = textoCola(data);
+      await SUC.listo;
+      $("estadoTexto").textContent = (SUC.varias() ? SUC.actual.nombre + ": " : "") + c.txt;
+      $("estado").querySelector(".punto").style.background = c.cerrado ? "#ff5a4f" : "";
+      $("estado").querySelector(".punto").style.animation = c.cerrado ? "none" : "";
+      mostrar($("estado"));
+    }
+
+    // Horario de la semana desde el panel (si no se escribió en config.js)
+    async function cargarHorario() {
+      if (horario.length || !db) return;
+      const { data, error } = await db.from("horario").select("*");
+      if (error || !data?.length) return;
+      const nombres = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+      const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      const txt = (d) => { const h = data.find((x) => x.dia === d); return h?.abierto ? `${h.abre.slice(0, 5)} – ${h.cierra.slice(0, 5)}` : "Cerrado"; };
+      // El horario también va en los datos del negocio para Google
+      try {
+        const ld = JSON.parse($("datosNegocio").textContent), DIAS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        ld.openingHoursSpecification = data.filter((h) => h.abierto).map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: DIAS_EN[h.dia], opens: h.abre.slice(0, 5), closes: h.cierra.slice(0, 5) }));
+        $("datosNegocio").textContent = JSON.stringify(ld);
+      } catch {}
+      // Junta días seguidos con el mismo horario: "Lun a Sáb 10:00 – 20:00"
+      const filas = [];
+      for (const d of [1, 2, 3, 4, 5, 6, 0]) {
+        const t = txt(d), ult = filas.at(-1);
+        if (ult && ult.t === t) ult.fin = d; else filas.push({ ini: d, fin: d, t });
+      }
+      $("horario").innerHTML = filas.map((f) => `<div class="fila"><span>${f.ini === f.fin ? nombres[f.ini] : `${corto[f.ini]} a ${corto[f.fin]}`}</span><span class="valor">${esc(f.t)}</span></div>`).join("")
+        + `<a class="fila" href="cita.html"><span class="accion">Ver días disponibles</span></a>`;
+      mostrar($("bloqueHorario")); mostrar($("visitanos"));
+      document.querySelectorAll(".ir-visita").forEach(mostrar);
+    }
+
+    cargarServicios();
+    cargarEnLinea();
+    cargarTrabajos();
+    cargarCola();
+    cargarHorario();
+    setInterval(() => { if (!document.hidden) cargarCola(); }, 30000);
+    // En vivo: la fila de la portada cambia al momento
+    try { let vt = null; db?.channel("fila", { config: { private: false } }).on("broadcast", { event: "cambio" }, () => { clearTimeout(vt); vt = setTimeout(cargarCola, 300); }).subscribe(); } catch {}
+
+  </script>
+</body>
+</html>
